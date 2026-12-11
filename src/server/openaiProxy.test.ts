@@ -219,3 +219,33 @@ describe('handleOpenAiProxy', () => {
     expect(res.status).toBe(502)
   })
 })
+
+describe('handleOpenAiProxy — rate limiting', () => {
+  it('returns 429 without calling upstream once a client exceeds the chat limit', async () => {
+    const { MemoryRateLimiter, RATE_LIMITS } = await import('./rateLimit')
+    const rateLimiter = new MemoryRateLimiter(() => 0)
+    const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }))
+    const ip = { 'CF-Connecting-IP': '203.0.113.7' }
+    for (let i = 0; i < RATE_LIMITS.chat.limit; i++) {
+      const ok = await handleOpenAiProxy(req('/api/v1/chat/completions', { messages: [] }, ip), env, { fetch: fetchMock, rateLimiter })
+      expect(ok.status).toBe(200)
+    }
+    const blocked = await handleOpenAiProxy(req('/api/v1/chat/completions', { messages: [] }, ip), env, { fetch: fetchMock, rateLimiter })
+    expect(blocked.status).toBe(429)
+    expect(blocked.headers.get('Retry-After')).toBe('60')
+    expect(fetchMock).toHaveBeenCalledTimes(RATE_LIMITS.chat.limit)
+    // embeddings have their own bucket
+    const emb = await handleOpenAiProxy(req('/api/v1/embeddings', { input: 'x' }, ip), env, { fetch: fetchMock, rateLimiter })
+    expect(emb.status).toBe(200)
+  })
+
+  it('health probe is never rate limited', async () => {
+    const rateLimiter = { allow: () => false }
+    const res = await handleOpenAiProxy(
+      new Request('https://app.pages.dev/api/v1/health', { headers: { 'CF-Connecting-IP': '1.2.3.4' } }),
+      env,
+      { rateLimiter },
+    )
+    expect(res.status).toBe(200)
+  })
+})

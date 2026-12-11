@@ -100,3 +100,15 @@ npm run cf:deploy                                # so the Function picks up the 
 - Local Ollama: on a local run, Settings offers to use a detected local Ollama for
   **grading** only (embeddings stay on the proxy). On the hosted HTTPS site the probe
   fails by design, so the cloud proxy stays the default.
+
+## Cost guards
+- **Hard money cap — set it in OpenAI, not in code.** In the OpenAI dashboard, give the
+  project that owns `OPENAI_API_KEY` a monthly budget limit (the team's limit is **$10/month**
+  on top of the existing subscription). Once the limit is reached, chat calls fail and grading
+  falls back to self-assessment. Retrieval keeps working.
+- **Per-client rate limit (in code, `src/server/rateLimit.ts`).** Requests per minute per IP
+  (`CF-Connecting-IP`): chat 20, embeddings 120, rerank 60. Over the limit the proxy answers
+  `429` with `Retry-After: 60` and does not call upstream. The counters live in memory in each
+  isolate, so this stops one runaway client or script but is not a global quota. If a global
+  quota is needed, plug a Workers Rate Limiting or KV-backed `RateLimiter` into `ProxyDeps`.
+  `/health` and requests without `CF-Connecting-IP` (local dev) are not limited.

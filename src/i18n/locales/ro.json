@@ -57,7 +57,7 @@
   },
   "curriculumProfile": {
     "label": "Profilul de studiu (de la clasa a X-a)",
-    "hint": "Opțional. Dacă ești în clasa a IX-a sau mai mică, sari peste acest pas.",
+    "hint": "Liceu (clasele X–XII): profil real sau umanist.",
     "real": "Real",
     "umanist": "Umanist"
   },
@@ -68,7 +68,16 @@
     "chooseLlm": "Mod de asistență AI",
     "aiModeHint": "Mock = offline, determinist, fără configurare — opțiunea implicită pentru o rulare locală. Ollama / LM Studio / OpenVINO necesită serverul respectiv pornit; proxy-ul cloud funcționează doar pe site-ul publicat sau prin npm run cf:dev. Opțiunile cloud avertizează întotdeauna mai întâi.",
     "examDate": "Data examenului (opțional)",
-    "finish": "Începe să înveți"
+    "finish": "Începe să înveți",
+    "stepOf": "Pasul {{step}} din {{total}}",
+    "stepLanguage": "Limba",
+    "stepAboutYou": "Clasa și disciplina",
+    "stepPlan": "Pregătirea",
+    "appearance": "Aspect",
+    "grade": "În ce clasă ești?",
+    "gradeN": "clasa a {{grade}}-a",
+    "profileRequired": "Alege profilul — de el depinde programa.",
+    "advanced": "Pentru experți: modul AI"
   },
   "llm": {
     "mode": "Mod AI",
@@ -230,7 +239,12 @@
     "tabWarning": "Ai părăsit fila {{count}}/{{max}}. După {{max}} examenul se trimite automat.",
     "total": "Punctaj total",
     "advice": "Sfat",
-    "mode": { "deterministic": "verificat automat", "llm": "evaluat de AI", "self": "autoevaluare", "hybrid": "evaluare mixtă" },
+    "mode": {
+      "deterministic": "verificat automat",
+      "llm": "evaluat de AI",
+      "self": "autoevaluare",
+      "hybrid": "evaluare mixtă"
+    },
     "lowConfidence": "Aproximativ — verifică cu baremul.",
     "feedbackTitle": "Feedback rapid",
     "clear": "A fost clar?",

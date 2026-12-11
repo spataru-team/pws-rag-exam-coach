@@ -57,7 +57,7 @@
   },
   "curriculumProfile": {
     "label": "Curriculum track (grade 10+)",
-    "hint": "Optional. If you're in grade 9 or below, skip this step.",
+    "hint": "Lyceum (grades 10–12): science (real) or humanities (umanist) track.",
     "real": "Real (STEM)",
     "umanist": "Humanities"
   },
@@ -68,7 +68,16 @@
     "chooseLlm": "AI assistance mode",
     "aiModeHint": "Mock = offline, deterministic, no setup — the default for a local run. Ollama / LM Studio / OpenVINO need that server running; the cloud proxy needs the deployed site or npm run cf:dev. Cloud options always warn first.",
     "examDate": "Exam date (optional)",
-    "finish": "Start learning"
+    "finish": "Start learning",
+    "stepOf": "Step {{step}} of {{total}}",
+    "stepLanguage": "Language",
+    "stepAboutYou": "Grade and subject",
+    "stepPlan": "Preparation",
+    "appearance": "Appearance",
+    "grade": "Which grade are you in?",
+    "gradeN": "Grade {{grade}}",
+    "profileRequired": "Choose your track — the curriculum depends on it.",
+    "advanced": "For experts: AI mode"
   },
   "llm": {
     "mode": "AI mode",
@@ -230,7 +239,12 @@
     "tabWarning": "You left the exam tab {{count}}/{{max}}. After {{max}} the exam is submitted automatically.",
     "total": "Total score",
     "advice": "Advice",
-    "mode": { "deterministic": "auto-checked", "llm": "AI-graded", "self": "self-check", "hybrid": "mixed grading" },
+    "mode": {
+      "deterministic": "auto-checked",
+      "llm": "AI-graded",
+      "self": "self-check",
+      "hybrid": "mixed grading"
+    },
     "lowConfidence": "Approximate — verify against the barem.",
     "feedbackTitle": "Quick feedback",
     "clear": "Was it clear?",

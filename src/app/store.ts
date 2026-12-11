@@ -15,6 +15,7 @@ import {
 import { PROVIDER_PRESETS, DEFAULT_PROVIDER_ID, type LLMProviderConfig } from '@/llm'
 import { applyAppearance } from '@/theme/applyAppearance'
 import { setLanguage } from '@/i18n'
+import { normalizeProfileForGrade } from '@/learning/trajectory'
 
 interface AppState {
   loaded: boolean
@@ -35,7 +36,9 @@ export interface OnboardingInput {
   studyMode: 'year_long' | 'sprint'
   currentSubjectId: SubjectId
   examDate?: string
-  /** Optional — grade 10+ liceu track; leave unset for grade 9 and below. */
+  /** School grade, 5–12. */
+  grade?: number
+  /** Grade 10+ liceu track; ignored (not stored) for grade 9 and below. */
   curriculumProfile?: CurriculumProfile
   providerConfig: LLMProviderConfig
 }
@@ -62,6 +65,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   async completeOnboarding(input) {
     const now = new Date().toISOString()
+    const curriculumProfile =
+      input.grade !== undefined
+        ? normalizeProfileForGrade(input.grade, input.curriculumProfile)
+        : input.curriculumProfile
     const profile: StudentProfile = {
       localId: newAnonymousId(),
       interfaceLanguage: input.interfaceLanguage,
@@ -72,7 +79,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       theme: input.theme,
       studyMode: input.studyMode,
       ...(input.examDate ? { examDate: input.examDate } : {}),
-      ...(input.curriculumProfile ? { curriculumProfile: input.curriculumProfile } : {}),
+      ...(input.grade !== undefined ? { grade: input.grade } : {}),
+      ...(curriculumProfile ? { curriculumProfile } : {}),
       createdAt: now,
       updatedAt: now,
     }

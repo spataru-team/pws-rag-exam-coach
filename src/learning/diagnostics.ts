@@ -8,6 +8,13 @@ export interface DiagnosticItem {
   order: number
 }
 
+const DIFFICULTY_RANK: Record<Topic['difficulty'], number> = {
+  intro: 0,
+  basic: 1,
+  intermediate: 2,
+  advanced: 3,
+}
+
 const RELEVANCE_RANK: Record<Topic['examRelevance'], number> = {
   core: 0,
   high: 1,
@@ -26,7 +33,7 @@ export function buildDiagnostic(
   const sorted = [...subject.topicTree].sort(
     (a, b) =>
       RELEVANCE_RANK[a.examRelevance] - RELEVANCE_RANK[b.examRelevance] ||
-      a.difficulty.localeCompare(b.difficulty),
+      DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty],
   )
 
   const picked: Topic[] = []

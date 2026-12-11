@@ -34,7 +34,9 @@ export async function runDiagnostic(
   }
   const atoms = buildScoringAtoms(paper, answersByItemId, graded.results)
   const evidence = evaluateSkillEvidence(atoms, corroboratingAtoms)
-  const route = selectRescueRoute(evidence, graded.totalAwarded)
+  // A route skill without microdrills would show an empty drill screen — keep it out of the route
+  // (it still appears in the diagnostic zones).
+  const route = selectRescueRoute(evidence, graded.totalAwarded, undefined, (tag) => microdrillsForSkill(tag).length > 0)
   return { attempt, atoms, evidence, route }
 }
 

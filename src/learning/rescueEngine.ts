@@ -207,11 +207,14 @@ export function selectRescueRoute(
   evidence: RescueSkillEvidence[],
   currentScore: number,
   config: RescueConfig = RESCUE_CONFIG,
+  /** Optional gate: only skills the app can actually train (e.g. that have microdrills). */
+  isTrainable: (tag: RescueSkillTag) => boolean = () => true,
 ): RescueSkillTag[] {
   if (currentScore >= config.safetyTarget) return []
 
   const candidates = evidence
     .filter((e) => e.state === 'recoverable' && e.priority > 0 && e.earnedPoints > 0)
+    .filter((e) => isTrainable(e.skillTag))
     .sort((a, b) => b.priority - a.priority)
 
   const route: RescueSkillTag[] = []

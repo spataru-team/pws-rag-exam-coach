@@ -185,6 +185,22 @@ describe('selectRescueRoute', () => {
   })
 })
 
+describe('selectRescueRoute — drillability gate', () => {
+  it('skips skills for which no microdrills exist, taking the next drillable one', () => {
+    const evs = [
+      evidence({ skillTag: 'concluzii', priority: 9, estimatedRecoverablePoints: 3 }),
+      evidence({ skillTag: 'dialog', priority: 2, estimatedRecoverablePoints: 3 }),
+    ]
+    const route = selectRescueRoute(evs, 10, undefined, (tag) => tag !== 'concluzii')
+    expect(route).toEqual(['dialog'])
+  })
+
+  it('without a predicate every recoverable skill stays eligible (back-compat)', () => {
+    const evs = [evidence({ skillTag: 'concluzii', priority: 9, estimatedRecoverablePoints: 3 })]
+    expect(selectRescueRoute(evs, 10)).toEqual(['concluzii'])
+  })
+})
+
 describe('selectRescueRoute — demonstrated-competence gate (route builds on earned points)', () => {
   it('excludes a recoverable skill with zero demonstrated competence, even at higher priority', () => {
     const zeroBase = evidence({

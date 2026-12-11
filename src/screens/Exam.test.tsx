@@ -1,0 +1,50 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import '@/i18n'
+import { useAppStore } from '@/app/store'
+import { romanianPr26 } from '@/data/exams/romanian-pr26'
+import { saveExamDraft, loadExamDraft } from '@/learning/examDraft'
+import type { StudentProfile } from '@/types'
+
+const gradeAttempt = vi.fn()
+vi.mock('@/services', () => ({ gradeAttempt: (...args: unknown[]) => gradeAttempt(...args) }))
+vi.mock('@/storage', () => ({ examAttemptRepo: { add: vi.fn(async () => undefined) } }))
+
+import { Exam } from './Exam'
+
+const profile: StudentProfile = {
+  localId: 'p-test', interfaceLanguage: 'ru', preferredLearningLanguage: 'ro',
+  activeSubjects: ['romanian'], currentSubjectId: 'romanian', dyslexiaMode: false,
+  theme: 'light', studyMode: 'year_long', createdAt: '', updatedAt: '',
+} as unknown as StudentProfile
+
+const paper = romanianPr26
+const firstItem = paper.items[0]!
+
+describe('Exam screen — draft recovery and time limit', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    gradeAttempt.mockReset()
+    gradeAttempt.mockResolvedValue({ results: [], totalAwarded: 0, totalMax: paper.totalPoints })
+    useAppStore.setState({ profile })
+  })
+
+  it('resumes an unfinished attempt after reload with the saved answers', async () => {
+    saveExamDraft(profile.localId, paper.id, {
+      answers: { [firstItem.id]: 'răspuns salvat' }, startedAtMs: Date.now() - 60_000, tabLeaves: 1,
+    })
+    render(<Exam />)
+    expect(await screen.findByDisplayValue('răspuns salvat')).toBeInTheDocument()
+    expect(gradeAttempt).not.toHaveBeenCalled()
+  })
+
+  it('auto-submits once when the time limit has already passed, then clears the draft', async () => {
+    saveExamDraft(profile.localId, paper.id, {
+      answers: { [firstItem.id]: 'x' }, startedAtMs: Date.now() - (paper.timeLimitMin * 60 + 5) * 1000, tabLeaves: 0,
+    })
+    render(<Exam />)
+    await waitFor(() => expect(gradeAttempt).toHaveBeenCalledTimes(1))
+    expect(gradeAttempt.mock.calls[0]?.[1]).toEqual({ [firstItem.id]: 'x' })
+    await waitFor(() => expect(loadExamDraft(profile.localId, paper.id)).toBeNull())
+  })
+})

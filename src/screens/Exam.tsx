@@ -7,6 +7,7 @@ import { examAttemptRepo } from '@/storage'
 import { useAppStore } from '@/app/store'
 import { newId, nowIso } from '@/app/ids'
 import { FigureList } from '@/components/FigureView'
+import { clearExamDraft, loadExamDraft, saveExamDraft } from '@/learning/examDraft'
 
 type Phase = 'intro' | 'inprogress' | 'grading' | 'results'
 
@@ -42,6 +43,7 @@ export function Exam() {
   const [feedback, setFeedback] = useState<ExamFeedback>({ clear: true, useful: true, comment: '' })
   const [feedbackSaved, setFeedbackSaved] = useState(false)
   const startRef = useRef<number>(0)
+  const timeoutSubmittedRef = useRef(false)
 
   async function submit() {
     if (!profile || !paper || submitting) return
@@ -68,6 +70,7 @@ export function Exam() {
         tabLeaves,
       }
       await examAttemptRepo.add(attempt)
+      clearExamDraft(profile.localId, paper.id)
       setSubmittedAttempt(attempt)
       setResults(graded.results)
       setTotalAwarded(graded.totalAwarded)
@@ -79,12 +82,53 @@ export function Exam() {
     }
   }
 
+  // Crash/refresh recovery: if an unfinished attempt for this paper exists, resume it with the
+  // original start time (the clock is not reset by reloading the page).
+  const profileId = profile?.localId
+  const paperId = paper?.id
+  useEffect(() => {
+    if (!profileId || !paperId || phase !== 'intro') return
+    const draft = loadExamDraft(profileId, paperId)
+    if (!draft) return
+    startRef.current = draft.startedAtMs
+    // Deferred so the restore isn't a synchronous setState inside the effect body.
+    const id = setTimeout(() => {
+      setAnswers(draft.answers)
+      setTabLeaves(draft.tabLeaves)
+      setElapsed(Math.floor((Date.now() - draft.startedAtMs) / 1000))
+      setPhase('inprogress')
+    }, 0)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId, paperId])
+
   useEffect(() => {
     if (phase !== 'inprogress') return
-    startRef.current = Date.now()
+    if (!startRef.current) startRef.current = Date.now()
     const id = setInterval(() => setElapsed(Math.floor((Date.now() - startRef.current) / 1000)), 1000)
     return () => clearInterval(id)
   }, [phase])
+
+  // Autosave every change while the exam is running.
+  useEffect(() => {
+    if (phase !== 'inprogress' || !profileId || !paperId || !startRef.current) return
+    saveExamDraft(profileId, paperId, { answers, startedAtMs: startRef.current, tabLeaves })
+  }, [answers, tabLeaves, phase, profileId, paperId])
+
+  // Time is up: submit automatically with whatever has been written.
+  const timeLimitSec = paper ? paper.timeLimitMin * 60 : 0
+  useEffect(() => {
+    if (phase !== 'inprogress' || submitting || !timeLimitSec || elapsed < timeLimitSec) return
+    // Only once: if grading then fails, the student retries with the Submit button instead of a
+    // tight automatic retry loop.
+    if (timeoutSubmittedRef.current) return
+    const id = setTimeout(() => {
+      timeoutSubmittedRef.current = true
+      void submit()
+    }, 0)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elapsed, phase, submitting, timeLimitSec])
 
   // Anti-cheat: browsers cannot block tab/app switching, but we can detect it.
   // Count each time the exam tab is hidden during the exam; the count is shown

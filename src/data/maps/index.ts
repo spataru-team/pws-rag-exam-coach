@@ -52,6 +52,25 @@ export function regionAnchor(map: MapDef, r: MapRegion): [number, number] {
   return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length]
 }
 
+/**
+ * SVG markup that puts the letters A, B, C… on the given regions of a map, in order — for
+ * exam papers, where the student writes the names (the hotspot items show the letters live
+ * instead). Region names never appear. scripts/build-exam-maps.ts appends it to the base map.
+ */
+export function letterOverlay(map: MapDef, regionIds: string[]): string {
+  return regionIds
+    .map((id, i) => {
+      const r = map.regions.find((x) => x.id === id)
+      if (!r) throw new Error(`map ${map.id}: unknown region ${id}`)
+      const [x, y] = regionAnchor(map, r)
+      const letter = String.fromCharCode(65 + i)
+      const dot = r.shape.type === 'point' ? `<circle cx="${x}" cy="${y}" r="4" fill="#b3261e"/>` : ''
+      const [lx, ly] = r.shape.type === 'point' ? [x + 13, y - 9] : [x, y]
+      return `${dot}<circle cx="${lx}" cy="${ly}" r="12" fill="#fff" stroke="#b3261e" stroke-width="2"/><text x="${lx}" y="${ly + 5}" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#b3261e">${letter}</text>`
+    })
+    .join('')
+}
+
 const pt = (lon: number, lat: number): RegionShape => ({ type: 'point', lon, lat })
 const poly = (...coords: [number, number][]): RegionShape => ({ type: 'polygon', coords })
 

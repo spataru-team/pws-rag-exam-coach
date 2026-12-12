@@ -3,11 +3,13 @@ import { romanianPr26 } from './romanian-pr26'
 import { romanianSb26 } from './romanian-sb26'
 import { mathSb26 } from './math-sb26'
 import { romanian10SummativeA, romanian10SummativeB } from './romanian-10-summative'
+import { history10ModulePapers } from './history-10-modules'
 
 /** Read-only exam papers per subject. pr26 stays first/default for the existing /exam screen. */
 export const examPapersBySubject: Partial<Record<SubjectId, ExamPaper[]>> = {
   romanian: [romanianPr26, romanianSb26, romanian10SummativeA, romanian10SummativeB],
   math: [mathSb26],
+  history: history10ModulePapers,
 }
 
 /**
@@ -49,4 +51,12 @@ export function getExamPaper(paperId: string): ExamPaper | undefined {
     .filter((papers): papers is ExamPaper[] => papers !== undefined)
     .flat()
     .find((p) => p.id === paperId)
+}
+
+/** The module paper ("модульная работа") registered for a curriculum module, if any. */
+export function modulePaperFor(moduleId: string): ExamPaper | undefined {
+  return Object.values(examPapersBySubject)
+    .filter((papers): papers is ExamPaper[] => papers !== undefined)
+    .flat()
+    .find((p) => p.moduleId === moduleId)
 }

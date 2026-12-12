@@ -32,6 +32,7 @@ function candidateTokens(answer: string): string[] {
  * that matches an accepted answer (diacritics-insensitive), capped at maxPoints.
  */
 export function gradeShortDeterministic(item: ExamItem, answer: string): BaremResult {
+  if (item.answerSlots && item.answerSlots.length > 0) return gradeSlots(item, item.answerSlots, answer)
   const accepted = new Set((item.acceptedAnswers ?? []).map(normalizeForMatch))
   const tokens = candidateTokens(answer)
   const matched = tokens.filter((t) => accepted.has(t)).length
@@ -40,6 +41,26 @@ export function gradeShortDeterministic(item: ExamItem, answer: string): BaremRe
     awarded === item.maxPoints
       ? 'Toate cuvintele corecte.'
       : `Recunoscute automat: ${awarded}/${item.maxPoints}. Variantele neobișnuite pot fi corecte — verifică baremul.`
+  return {
+    itemId: item.id,
+    perCriterion: [{ id: item.id, awarded, max: item.maxPoints, comment }],
+    awarded,
+    max: item.maxPoints,
+    advice: '',
+    mode: 'deterministic',
+  }
+}
+
+/** Position-by-position grading for `answerSlots` (see ExamItem): an equal share of
+ * maxPoints per position whose answer matches that position's accepted variants. */
+function gradeSlots(item: ExamItem, slots: string[][], answer: string): BaremResult {
+  const given = answer.split(/[\n,;/]+/).map(normalizeForMatch).filter((t) => t.length > 0)
+  const right = slots.filter((variants, i) => given[i] !== undefined && variants.map(normalizeForMatch).includes(given[i]!)).length
+  const awarded = Math.round(((right * item.maxPoints) / slots.length) * 100) / 100
+  const comment =
+    right === slots.length
+      ? 'Все позиции верны.'
+      : `Верных позиций: ${right} из ${slots.length}. Проверь порядок: ответ на каждую позицию — на своём месте.`
   return {
     itemId: item.id,
     perCriterion: [{ id: item.id, awarded, max: item.maxPoints, comment }],

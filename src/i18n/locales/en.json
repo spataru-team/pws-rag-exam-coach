@@ -316,7 +316,8 @@
     "empty": "No topics for grade {{grade}} in this subject yet. Pick another subject or grade in Settings.",
     "synthetic": "Topics not yet grouped into curriculum modules",
     "allDone": "All topics of this grade are mastered.",
-    "moduleCheck": "A module is complete when all its topics are mastered."
+    "moduleCheck": "A module is complete when all its topics are mastered.",
+    "modulePaper": "Module test"
   },
   "check": {
     "title": "Check",

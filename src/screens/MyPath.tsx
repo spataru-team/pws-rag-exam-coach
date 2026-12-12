@@ -6,6 +6,7 @@ import { useAppStore } from '@/app/store'
 import { getSubject } from '@/data/subjectRegistry'
 import { masteryRepo } from '@/storage'
 import { itemsForSubject } from '@/data/items'
+import { modulePaperFor } from '@/data/exams'
 import { localize } from '@/i18n/localize'
 import {
   annotateTrajectory,
@@ -75,6 +76,16 @@ export function MyPath() {
                 aria-label={`${t('check.checkModule')}: ${localize(mod.module.title, lang)}`}
               >
                 {t('check.checkModule')}
+              </button>
+            )}
+            {!mod.synthetic && modulePaperFor(mod.module.id) && (
+              <button
+                type="button"
+                style={{ float: 'right', marginRight: '0.5rem' }}
+                onClick={() => navigate(`/exam?paper=${encodeURIComponent(modulePaperFor(mod.module.id)!.id)}`)}
+                aria-label={`${t('path.modulePaper')}: ${localize(mod.module.title, lang)}`}
+              >
+                {t('path.modulePaper')}
               </button>
             )}
             <p className="muted">

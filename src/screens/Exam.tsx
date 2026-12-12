@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import type { BaremResult, ExamAttempt, ExamFeedback } from '@/types'
-import { examPapersForStudent } from '@/data/exams'
+import { examPapersForStudent, examPapersForSubject } from '@/data/exams'
 import { gradeAttempt } from '@/services'
 import { examAttemptRepo } from '@/storage'
 import { useAppStore } from '@/app/store'
@@ -26,9 +27,13 @@ export function Exam() {
   // student's curriculumProfile is known, prefer [0] of the profile-matching subset; if
   // that subset is empty (only the other track is registered so far), fall back to the
   // unfiltered [0] rather than showing "no paper" when one does technically exist.
-  // The student's grade picks the paper set first (grade 10 → the grade-10 summative papers).
+  // ?paper=ID (e.g. a module paper opened from "My path") wins when it belongs to the current
+  // subject; otherwise the student's grade picks the paper set (grade 10 → grade-10 papers).
+  const [params] = useSearchParams()
+  const requestedId = params.get('paper')
   const paper = profile
-    ? examPapersForStudent(profile.currentSubjectId, { grade: profile.grade, profile: profile.curriculumProfile })[0]
+    ? ((requestedId ? examPapersForSubject(profile.currentSubjectId).find((p) => p.id === requestedId) : undefined) ??
+      examPapersForStudent(profile.currentSubjectId, { grade: profile.grade, profile: profile.curriculumProfile })[0])
     : undefined
   const lang = profile?.interfaceLanguage ?? 'ru'
 

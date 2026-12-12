@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render as rtlRender, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import type { ReactElement } from 'react'
 import '@/i18n'
 import { useAppStore } from '@/app/store'
 import { romanianPr26 } from '@/data/exams/romanian-pr26'
@@ -11,6 +13,10 @@ vi.mock('@/services', () => ({ gradeAttempt: (...args: unknown[]) => gradeAttemp
 vi.mock('@/storage', () => ({ examAttemptRepo: { add: vi.fn(async () => undefined) } }))
 
 import { Exam } from './Exam'
+
+function render(ui: ReactElement, path = '/exam') {
+  return rtlRender(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>)
+}
 
 const profile: StudentProfile = {
   localId: 'p-test', interfaceLanguage: 'ru', preferredLearningLanguage: 'ro',
@@ -67,5 +73,23 @@ describe('Exam screen — paper chosen by the student\'s grade', () => {
     render(<Exam />)
     expect((await screen.findAllByText(/Fapte, nu vorbe/)).length).toBeGreaterThan(0)
     expect(screen.getByText(/Реальный прошлогодний/)).toBeInTheDocument()
+  })
+})
+
+describe('Exam screen — module papers', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('?paper= opens that paper of the current subject, with its lettered map', async () => {
+    useAppStore.setState({ profile: { ...profile, currentSubjectId: 'history', activeSubjects: ['history'], grade: 10 } as StudentProfile })
+    render(<Exam />, '/exam?paper=hist10-m2-mw')
+    expect(await screen.findByText(/раздел II/)).toBeInTheDocument()
+  })
+
+  it('?paper= of another subject is ignored', async () => {
+    useAppStore.setState({ profile: { ...profile, grade: 9 } as StudentProfile })
+    render(<Exam />, '/exam?paper=hist10-m2-mw')
+    expect((await screen.findAllByText(/Fapte, nu vorbe/)).length).toBeGreaterThan(0)
   })
 })

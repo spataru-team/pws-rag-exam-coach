@@ -316,7 +316,8 @@
     "empty": "Pentru clasa a {{grade}}-a nu sunt încă teme la această disciplină. Alege altă disciplină sau clasă în Setări.",
     "synthetic": "Teme încă negrupate pe unități de învățare",
     "allDone": "Toate temele acestei clase sunt însușite.",
-    "moduleCheck": "Unitatea se încheie când toate temele ei sunt însușite."
+    "moduleCheck": "Unitatea se încheie când toate temele ei sunt însușite.",
+    "modulePaper": "Lucrare pe unitate"
   },
   "check": {
     "title": "Verificare",

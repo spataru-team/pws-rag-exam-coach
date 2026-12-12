@@ -14,9 +14,15 @@ import { romanian10M1Items } from './romanian/grade10-m1'
 import { romanian10M2Items } from './romanian/grade10-m2'
 import { romanian10M3Items } from './romanian/grade10-m3'
 import { romanian10M4Items } from './romanian/grade10-m4'
+import { history11M1Items } from './history/grade11-m1'
+import { history11M2Items } from './history/grade11-m2'
+import { history11M3Items } from './history/grade11-m3'
+import { history11M5Items } from './history/grade11-m5'
+import { history11M6Items } from './history/grade11-m6'
+import { history11M8Items } from './history/grade11-m8'
 
 /** Every quick item, all subjects. Grows module by module; see validateQuickItem for the rules. */
-export const itemBank: QuickItem[] = [...history10M1Items, ...history10M1MapItems, ...history10M2Items, ...history10M3Items, ...history10M4Items, ...history10M5Items, ...history10M6Items, ...history10M7Items, ...history10M8Items, ...history10M9Items, ...history10M10Items, ...romanian10M1Items, ...romanian10M2Items, ...romanian10M3Items, ...romanian10M4Items]
+export const itemBank: QuickItem[] = [...history10M1Items, ...history10M1MapItems, ...history10M2Items, ...history10M3Items, ...history10M4Items, ...history10M5Items, ...history10M6Items, ...history10M7Items, ...history10M8Items, ...history10M9Items, ...history10M10Items, ...romanian10M1Items, ...romanian10M2Items, ...romanian10M3Items, ...romanian10M4Items, ...history11M1Items, ...history11M2Items, ...history11M3Items, ...history11M5Items, ...history11M6Items, ...history11M8Items]
 
 export function itemsForSubject(subjectId: SubjectId): QuickItem[] {
   return itemBank.filter((i) => i.subjectId === subjectId)

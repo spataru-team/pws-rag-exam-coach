@@ -1,7 +1,25 @@
 import type { SubjectId } from '@/types'
 import { contentRepo, packRepo, type DownloadedPack } from '@/storage'
 import { getSubject } from '@/data/subjectRegistry'
-import { PACK_SCHEMA_VERSION, type SubjectPack } from './types'
+import { bareModelName } from '@/rag/embeddings/types'
+import {
+  PACK_MANIFEST_FILE,
+  PACK_SCHEMA_VERSION,
+  type PackManifest,
+  type PackManifestEntry,
+  type SubjectPack,
+} from './types'
+
+/**
+ * Which per-grade packs a student needs: their own grade's pack(s); if the subject has none
+ * for that grade (or no grade is known), all of the subject's packs — same fallback as
+ * topicsForStudent, so a grade without its own material still gets something.
+ */
+export function packsFor(manifest: PackManifest | undefined, subjectId: SubjectId, grade?: number): PackManifestEntry[] {
+  const all = (manifest?.packs ?? []).filter((p) => p.subjectId === subjectId)
+  const own = grade === undefined ? [] : all.filter((p) => p.grade === grade)
+  return own.length > 0 ? own : all
+}
 
 export interface PackStatus {
   subjectId: SubjectId
@@ -16,6 +34,8 @@ export interface PackStatus {
   empty?: boolean
   /** Built from `npm run seed:demo` synthetic content, not a real corpus. */
   synthetic?: boolean
+  /** Grades whose packs are downloaded; undefined = the legacy all-grades pack. */
+  grades?: number[]
 }
 
 /**
@@ -30,8 +50,32 @@ export class SubjectDataManager {
     this.baseUrl = baseUrl
   }
 
-  private packUrl(subjectId: SubjectId): string {
-    return `${this.baseUrl.replace(/\/$/, '')}/${subjectId}.pack.json`
+  private fileUrl(file: string): string {
+    return `${this.baseUrl.replace(/\/$/, '')}/${file}`
+  }
+
+  private manifestPromise: Promise<PackManifest | undefined> | undefined
+
+  /** The per-grade pack list, or undefined for builds that only ship legacy packs. */
+  manifest(): Promise<PackManifest | undefined> {
+    this.manifestPromise ??= fetch(this.fileUrl(PACK_MANIFEST_FILE))
+      .then(async (res) => (res.ok ? ((await res.json()) as PackManifest) : undefined))
+      .catch(() => undefined)
+      .then((m) => {
+        if (!m) this.manifestPromise = undefined // retry next time (offline / not deployed yet)
+        return m
+      })
+    return this.manifestPromise
+  }
+
+  private async fetchPack(file: string, subjectId: SubjectId): Promise<SubjectPack> {
+    const res = await fetch(this.fileUrl(file))
+    if (!res.ok) {
+      throw new Error(`Failed to download pack for ${subjectId}: HTTP ${res.status}`)
+    }
+    const pack = (await res.json()) as SubjectPack
+    validatePack(pack, subjectId)
+    return pack
   }
 
   async isDownloaded(subjectId: SubjectId): Promise<boolean> {
@@ -50,29 +94,53 @@ export class SubjectDataManager {
       chunkCount: record?.chunkCount,
       empty: record !== undefined && record.chunkCount === 0,
       synthetic: record?.synthetic ?? false,
+      ...(record?.grades ? { grades: record.grades } : {}),
     }
   }
 
-  /** Downloads (fetch + validate + cache) a subject pack into IndexedDB. */
-  async download(subjectId: SubjectId): Promise<DownloadedPack> {
-    const res = await fetch(this.packUrl(subjectId))
-    if (!res.ok) {
-      throw new Error(`Failed to download pack for ${subjectId}: HTTP ${res.status}`)
-    }
-    const pack = (await res.json()) as SubjectPack
-    validatePack(pack, subjectId)
+  /** True when the downloaded material doesn't match the student's grade (e.g. after the
+   * grade was changed in Settings) and a new download would fetch different packs. */
+  async needsGradeUpdate(subjectId: SubjectId, grade: number | undefined): Promise<boolean> {
+    const record = (await packRepo.list()).find((p) => p.subjectId === subjectId)
+    if (!record) return false
+    const wanted = packsFor(await this.manifest(), subjectId, grade).map((p) => p.grade)
+    if (wanted.length === 0) return false
+    const have = record.grades ?? []
+    return wanted.length !== have.length || wanted.some((g) => !have.includes(g))
+  }
 
-    await contentRepo.putChunks(pack.chunks)
+  /**
+   * Downloads (fetch + validate + cache) a subject's material into IndexedDB: the per-grade
+   * pack(s) for `grade` when the build has a manifest, otherwise the legacy all-grades pack.
+   * Replaces whatever was cached for the subject before (e.g. another grade's pack).
+   */
+  async download(subjectId: SubjectId, grade?: number): Promise<DownloadedPack> {
+    const entries = packsFor(await this.manifest(), subjectId, grade)
+    const packs =
+      entries.length > 0
+        ? await Promise.all(entries.map((e) => this.fetchPack(e.file, subjectId)))
+        : [await this.fetchPack(`${subjectId}.pack.json`, subjectId)]
+    const first = packs[0]!
+    for (const p of packs) {
+      if (bareModelName(p.embeddingModel) !== bareModelName(first.embeddingModel) || p.embeddingDim !== first.embeddingDim) {
+        throw new Error(`Packs for ${subjectId} use different embedding spaces: ${p.embeddingModel}/${p.embeddingDim} vs ${first.embeddingModel}/${first.embeddingDim}`)
+      }
+    }
+    const chunks = packs.flatMap((p) => p.chunks)
+
+    await contentRepo.deleteChunksBySubject(subjectId)
+    await contentRepo.putChunks(chunks)
     const subject = getSubject(subjectId)
     if (subject) await contentRepo.putTopics(subject.topicTree)
 
     const record: DownloadedPack = {
       subjectId,
-      schemaVersion: pack.schemaVersion,
-      embeddingModel: pack.embeddingModel,
-      embeddingDim: pack.embeddingDim,
-      chunkCount: pack.chunks.length,
-      ...(pack.synthetic ? { synthetic: true } : {}),
+      schemaVersion: first.schemaVersion,
+      embeddingModel: first.embeddingModel,
+      embeddingDim: first.embeddingDim,
+      chunkCount: chunks.length,
+      ...(packs.some((p) => p.synthetic) ? { synthetic: true } : {}),
+      ...(entries.length > 0 ? { grades: entries.map((e) => e.grade) } : {}),
       downloadedAt: new Date().toISOString(),
     }
     await packRepo.record(record)

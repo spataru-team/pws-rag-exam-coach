@@ -86,7 +86,7 @@ export function Onboarding() {
   async function finish() {
     setBusy(true)
     try {
-      await subjectDataManager.download(subjectId)
+      await subjectDataManager.download(subjectId, grade ?? undefined)
       await completeOnboarding({
         interfaceLanguage: language,
         theme,

@@ -79,7 +79,7 @@ export function Settings() {
         activeSubjects: profile!.activeSubjects.filter((s) => s !== subjectId),
       })
     } else {
-      await subjectDataManager.download(subjectId)
+      await subjectDataManager.download(subjectId, profile!.grade)
       await updateProfile({
         activeSubjects: Array.from(new Set([...profile!.activeSubjects, subjectId])),
       })
@@ -115,11 +115,19 @@ export function Settings() {
           value={profile.grade ?? ''}
           onChange={(e) => {
             const grade = e.target.value ? Number(e.target.value) : undefined
-            void updateProfile({
-              grade,
-              // Tracks exist only from grade 10 — moving below it drops the stored track.
-              ...(grade === undefined || grade < FIRST_LYCEUM_GRADE ? { curriculumProfile: undefined } : {}),
-            })
+            void (async () => {
+              await updateProfile({
+                grade,
+                // Tracks exist only from grade 10 — moving below it drops the stored track.
+                ...(grade === undefined || grade < FIRST_LYCEUM_GRADE ? { curriculumProfile: undefined } : {}),
+              })
+              // Swap the downloaded textbook material to the new grade's packs.
+              const sid = profile.currentSubjectId
+              if (await subjectDataManager.needsGradeUpdate(sid, grade)) {
+                await subjectDataManager.download(sid, grade)
+                await refreshPacks()
+              }
+            })()
           }}
           style={{ width: 'auto' }}
         >

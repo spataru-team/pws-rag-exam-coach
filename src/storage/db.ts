@@ -20,6 +20,8 @@ export interface DownloadedPack {
   chunkCount: number
   /** True when this pack came from `npm run seed:demo` (synthetic content), not a real corpus. */
   synthetic?: boolean
+  /** Grades of the per-grade packs downloaded; absent = legacy all-grades pack. */
+  grades?: number[]
   downloadedAt: string
 }
 

@@ -32,13 +32,24 @@
  *
  * Optional: --skip-pages 4 (skip cover/TOC), --topic-prefix chem (default:
  * derived from --subject), --min-chars 150, --max-chars 900.
+ *
+ * Curriculum mode (MoldSEF 2027): --curriculum assigns every chunk to the curriculum topic
+ * whose pages contain it (src/data/curriculum, `metadata.page` = first printed page), instead
+ * of a heading slug. --page-offset N converts PDF pages to printed pages (printed = pdf − N;
+ * e.g. 1 for the Romanian grade-10 book, 0 for history grade 10). --book-id ctice-653 is
+ * stored on every chunk. --last-page P (printed) ends the last lesson there; later pages
+ * (glossary, projects, answers) stay unmapped (`<subject>-<grade>-general`). Chunks record their own printed pageFrom/pageTo, not the section's.
+ * Omit --max-chunks to keep the whole book (packs are split per grade, see seed-packs.ts).
  */
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type { ChunkDraft } from '@/data/chunks/types'
 import type { LearningLanguage } from '@/types'
+import { getSubject } from '@/data/subjectRegistry'
+import { topicForPage, topicPageSpans } from '@/data/curriculum/pageTopics'
 
 interface Args {
   input: string
@@ -52,6 +63,10 @@ interface Args {
   minChars: number
   maxChars: number
   maxChunks?: number
+  pageOffset: number
+  curriculum: boolean
+  lastPage?: number
+  bookId?: string
 }
 
 function parseArgs(): Args {
@@ -83,6 +98,10 @@ function parseArgs(): Args {
     minChars: Number(get('--min-chars') ?? 150),
     maxChars: Number(get('--max-chars') ?? 900),
     maxChunks: get('--max-chunks') ? Number(get('--max-chunks')) : undefined,
+    pageOffset: Number(get('--page-offset') ?? 0),
+    curriculum: a.includes('--curriculum'),
+    ...(get('--last-page') ? { lastPage: Number(get('--last-page')) } : {}),
+    ...(get('--book-id') ? { bookId: get('--book-id') } : {}),
   }
 }
 
@@ -91,9 +110,27 @@ interface PageLines {
   lines: string[]
 }
 
+/**
+ * Two-column layout: most lines sit entirely in one half and a fair share start in the right
+ * half. Reading row by row would then interleave the two columns ("ствовала развитию… / только
+ * в эволюции…"), so such pages are read left column first, then right. Items that cross the
+ * middle (titles, wide figures' captions) go with the left column, in their vertical place.
+ */
+export function splitColumns(items: TextItem[], pageWidth: number): TextItem[][] {
+  const mid = pageWidth / 2
+  const text = items.filter((it) => it.str.trim())
+  if (text.length < 20) return [items]
+  const right = text.filter((it) => (it.transform[4] as number) >= mid - 4)
+  const crossing = text.filter((it) => (it.transform[4] as number) < mid - 4 && (it.transform[4] as number) + it.width > mid + 8)
+  const twoColumns = right.length / text.length > 0.3 && crossing.length / text.length < 0.1
+  if (!twoColumns) return [items]
+  const rightSet = new Set(right)
+  return [text.filter((it) => !rightSet.has(it)), right]
+}
+
 /** Groups glyph items into visual lines (by y) then reading order (by x) — raw
  * pdfjs text items arrive roughly in content-stream order, not visual order. */
-function reconstructLines(items: TextItem[]): string[] {
+export function reconstructLines(items: TextItem[]): string[] {
   const rows = new Map<number, { x: number; str: string }[]>()
   for (const it of items) {
     if (!it.str.trim()) continue
@@ -121,7 +158,10 @@ async function extractPages(path: string, skipPages: number): Promise<PageLines[
   for (let p = skipPages + 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p)
     const content = await page.getTextContent()
-    const lines = reconstructLines(content.items as TextItem[]).filter(Boolean)
+    const width = page.getViewport({ scale: 1 }).width
+    const lines = splitColumns(content.items as TextItem[], width)
+      .flatMap((column) => reconstructLines(column))
+      .filter(Boolean)
     pages.push({ page: p, lines })
   }
   return pages
@@ -222,16 +262,36 @@ interface Section {
   pageFrom: number
   pageTo: number
   text: string
+  /** Where each PDF page starts inside `text` (ascending offsets). */
+  pageMarks: { offset: number; page: number }[]
+}
+
+/** PDF page of the character at `offset` in a section. */
+function pageAt(section: Section, offset: number): number {
+  let page = section.pageFrom
+  for (const m of section.pageMarks) {
+    if (m.offset > offset) break
+    page = m.page
+  }
+  return page
 }
 
 const HEADING_RE = /^(§\s*\d+\.?|Глава\s+\d+\.?|Capitolul\s+\d+\.?|Тема\s+\d+\.?|\d+\.\d+\.\s+\S)/
+
+/** Joins a line to the text, undoing end-of-line hyphenation ("экономиче-" + "ской" →
+ * "экономической"): a letter, a hyphen at the very end, and a next line starting lowercase. */
+export function appendLine(text: string, line: string): string {
+  if (!text) return line
+  if (/\p{L}-$/u.test(text) && /^\p{Ll}/u.test(line)) return text.slice(0, -1) + line
+  return text + '\n' + line
+}
 
 /** Splits cleaned pages into sections at recognized heading lines. Content
  * before the first heading becomes an untitled leading section (often front
  * matter — dropped later if too short). */
 function splitIntoSections(pages: PageLines[], lang: LearningLanguage): Section[] {
   const sections: Section[] = []
-  let current: Section = { pageFrom: pages[0]?.page ?? 1, pageTo: pages[0]?.page ?? 1, text: '' }
+  let current: Section = { pageFrom: pages[0]?.page ?? 1, pageTo: pages[0]?.page ?? 1, text: '', pageMarks: [] }
 
   for (const p of pages) {
     for (const rawLine of p.lines) {
@@ -242,11 +302,14 @@ function splitIntoSections(pages: PageLines[], lang: LearningLanguage): Section[
 
       if (HEADING_RE.test(line) && current.text.trim().length > 0) {
         sections.push(current)
-        current = { heading: line, pageFrom: p.page, pageTo: p.page, text: '' }
+        current = { heading: line, pageFrom: p.page, pageTo: p.page, text: '', pageMarks: [] }
       } else if (HEADING_RE.test(line) && !current.heading) {
         current.heading = line
       }
-      current.text += (current.text ? '\n' : '') + line
+      if (current.pageMarks.at(-1)?.page !== p.page) {
+        current.pageMarks.push({ offset: current.text.length, page: p.page })
+      }
+      current.text = appendLine(current.text, line)
       current.pageTo = p.page
     }
   }
@@ -256,10 +319,16 @@ function splitIntoSections(pages: PageLines[], lang: LearningLanguage): Section[
 
 /** Sliding-window split for one section's text, respecting sentence ends where
  * possible so a chunk doesn't cut off mid-formula-explanation. */
-function windowSection(text: string, minChars: number, maxChars: number): string[] {
-  if (text.length <= maxChars) return text.length >= minChars ? [text] : []
+interface Piece {
+  text: string
+  start: number
+  end: number
+}
+
+function windowSection(text: string, minChars: number, maxChars: number): Piece[] {
+  if (text.length <= maxChars) return text.length >= minChars ? [{ text, start: 0, end: text.length }] : []
   const overlap = Math.floor(maxChars * 0.15)
-  const out: string[] = []
+  const out: Piece[] = []
   let start = 0
   while (start < text.length) {
     let end = Math.min(start + maxChars, text.length)
@@ -270,7 +339,7 @@ function windowSection(text: string, minChars: number, maxChars: number): string
       if (boundary > start + minChars) end = boundary + 1
     }
     const piece = text.slice(start, end).trim()
-    if (piece.length >= minChars) out.push(piece)
+    if (piece.length >= minChars) out.push({ text: piece, start, end })
     if (end >= text.length) break
     start = end - overlap
   }
@@ -313,31 +382,53 @@ async function main(): Promise<void> {
   const sections = splitIntoSections(pages, args.lang)
   console.log(`[ingest-pdf] found ${sections.length} sections`)
 
+  const spans = args.curriculum
+    ? topicPageSpans(
+        (getSubject(args.subject)?.topicTree ?? []).filter((t) => t.gradeLevel === args.grade),
+        args.lastPage,
+      )
+    : []
+  if (args.curriculum && spans.length === 0) {
+    throw new Error(`--curriculum: no paged topics for ${args.subject} grade ${args.grade} in src/data/curriculum`)
+  }
+  const printed = (pdfPage: number) => pdfPage - args.pageOffset
+
   const drafts: ChunkDraft[] = []
   let n = 0
   for (const section of sections) {
     const pieces = windowSection(section.text, args.minChars, args.maxChars)
     const topicSlug = section.heading ? slugify(section.heading) : 'general'
-    for (const piece of pieces) {
+    for (const { text: piece, start, end } of pieces) {
       if (isReferenceTableNoise(piece)) continue
+      const pageFrom = printed(pageAt(section, start))
+      const pageTo = printed(pageAt(section, Math.max(start, end - 1)))
+      const topicId = args.curriculum
+        ? (topicForPage(spans, pageFrom) ?? `${args.topicPrefix}-${args.grade}-general`)
+        : `${args.topicPrefix}-${topicSlug}`
       n++
       const header = `[${args.subject} · класс ${args.grade}${section.heading ? ' · ' + section.heading : ''}]\n`
       drafts.push({
         id: `${args.subject}-${args.grade}-${args.lang}-${String(n).padStart(3, '0')}`,
         subjectId: args.subject,
-        topicId: `${args.topicPrefix}-${topicSlug}`,
+        topicId,
         language: args.lang,
         text: header + piece,
         source: args.source,
         gradeLevel: args.grade,
         metadata: {
-          pageFrom: section.pageFrom,
-          pageTo: section.pageTo,
+          pageFrom,
+          pageTo,
+          grade: args.grade,
+          ...(args.bookId ? { bookId: args.bookId } : {}),
         },
       })
     }
   }
 
+  if (args.curriculum) {
+    const mapped = drafts.filter((d) => !d.topicId.endsWith('-general')).length
+    console.log(`[ingest-pdf] curriculum: ${mapped}/${drafts.length} chunks mapped to ${spans.length} topics`)
+  }
   const sampled = args.maxChunks ? strideSample(drafts, args.maxChunks) : drafts
   if (sampled.length < drafts.length) {
     console.log(`[ingest-pdf] sampled ${sampled.length}/${drafts.length} chunks (--max-chunks ${args.maxChunks}, evenly spread)`)
@@ -348,7 +439,9 @@ async function main(): Promise<void> {
   console.log(`[ingest-pdf] wrote ${args.out}`)
 }
 
-main().catch((err) => {
-  console.error('[ingest-pdf] failed:', err)
-  process.exit(1)
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error('[ingest-pdf] failed:', err)
+    process.exit(1)
+  })
+}

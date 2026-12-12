@@ -28,7 +28,8 @@
     "eval:ci": "tsx eval/runEval.ts --gate --mode=deterministic",
     "eval:safety": "tsx eval/runSafetyEval.ts",
     "eval:rescue": "tsx eval/runRescueSensitivity.ts",
-    "eval:sweep": "tsx eval/sweep.ts"
+    "eval:sweep": "tsx eval/sweep.ts",
+    "coverage:report": "tsx scripts/coverage-report.ts"
   },
   "dependencies": {
     "dexie": "^4.4.3",

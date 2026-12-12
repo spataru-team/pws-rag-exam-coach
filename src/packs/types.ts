@@ -28,3 +28,27 @@ export interface SubjectPack {
   synthetic?: boolean
   chunks: Chunk[]
 }
+
+/** Cloudflare Pages serves files up to 25 MiB; packs stay a little under. */
+export const PACK_MAX_BYTES = 24 * 2 ** 20
+
+/** Lists the per-grade packs (`public/packs/index.json`). */
+export const PACK_MANIFEST_FILE = 'index.json'
+
+export interface PackManifestEntry {
+  subjectId: SubjectId
+  grade: number
+  /** File name next to the manifest, e.g. `history-10.pack.json`. */
+  file: string
+  chunkCount: number
+  bytes: number
+  embeddingModel: string
+  embeddingDim: number
+  synthetic?: boolean
+}
+
+export interface PackManifest {
+  schemaVersion: number
+  generatedAt: string
+  packs: PackManifestEntry[]
+}

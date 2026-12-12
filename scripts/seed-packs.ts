@@ -16,6 +16,14 @@
  *        #   EMBED_DIMENSIONS (optional; positive integer — omit for bge-m3, it's 1024
  *        #                     natively and ignores OpenAI-style truncation)
  *
+ * Per-grade packs (MoldSEF 2027): besides the legacy all-grades `<subject>.pack.json`
+ * (written only while it fits Cloudflare Pages' 25 MiB file limit), every grade gets its own
+ * `<subject>-<grade>.pack.json`, listed in `index.json` (PackManifest). The app downloads only
+ * the student's grade, so whole textbooks fit — no more 300-chunk cap per book. Unchanged
+ * chunks reuse their vectors from the previous packs in the output dir (same model + dim),
+ * so re-seeding after an ingest only embeds what changed. CORPUS_DIR points at another
+ * corpus/out (e.g. the private content repo).
+ *
  * `npm run seed` is production / public-fallback only: it embeds the
  * hand-authored `src/data/chunks/*.chunks.ts` drafts plus any locally-generated
  * `corpus/out/*.chunks.json`. It NEVER pulls in synthetic demo content — that is
@@ -23,6 +31,7 @@
  * includeDemo: true })`. See docs/JUDGE_REPRODUCIBILITY.md.
  */
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { chunkDraftsBySubject, type ChunkDraft } from '@/data/chunks'
@@ -33,13 +42,21 @@ import {
   type EmbeddingFactoryOptions,
   type EmbeddingMode,
   type EmbeddingProvider,
+  bareModelName,
 } from '@/rag/embeddings'
-import { PACK_SCHEMA_VERSION, type SubjectPack } from '@/packs/types'
+import {
+  PACK_MANIFEST_FILE,
+  PACK_MAX_BYTES,
+  PACK_SCHEMA_VERSION,
+  type PackManifest,
+  type PackManifestEntry,
+  type SubjectPack,
+} from '@/packs/types'
 import type { Chunk } from '@/types'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const OUT_DIR = join(__dirname, '..', 'public', 'packs')
-const CORPUS_OUT_DIR = join(__dirname, '..', 'corpus', 'out')
+const OUT_DIR = process.env.PACKS_OUT_DIR ?? join(__dirname, '..', 'public', 'packs')
+const CORPUS_OUT_DIR = process.env.CORPUS_DIR ?? join(__dirname, '..', 'corpus', 'out')
 
 /**
  * Generated chunk drafts (scripts/ingest-pdf.ts output) live alongside the
@@ -48,17 +65,17 @@ const CORPUS_OUT_DIR = join(__dirname, '..', 'corpus', 'out')
  * chemistry-12-ru). Missing corpus/out/ (not every checkout runs the PDF
  * pipeline) is not an error — just no generated content to add.
  */
-async function loadGeneratedChunks(subjectId: string): Promise<ChunkDraft[]> {
+async function loadGeneratedChunks(subjectId: string, corpusDir = CORPUS_OUT_DIR): Promise<ChunkDraft[]> {
   let files: string[]
   try {
-    files = await readdir(CORPUS_OUT_DIR)
+    files = await readdir(corpusDir)
   } catch {
     return []
   }
   const matches = files.filter((f) => f.startsWith(`${subjectId}-`) && f.endsWith('.chunks.json'))
   const drafts: ChunkDraft[] = []
   for (const f of matches) {
-    const parsed = JSON.parse(await readFile(join(CORPUS_OUT_DIR, f), 'utf8')) as ChunkDraft[]
+    const parsed = JSON.parse(await readFile(join(corpusDir, f), 'utf8')) as ChunkDraft[]
     drafts.push(...parsed)
   }
   return drafts
@@ -88,24 +105,55 @@ async function embedWithRetry(
 /** Bounded-concurrency map — sequential embedding of a full textbook's worth
  * of chunks (hundreds to low thousands) is slow enough to be annoying, but
  * unbounded parallelism can overwhelm a local Ollama/OVMS instance. */
+const cacheKey = (id: string, text: string) => `${id}|${createHash('sha1').update(text).digest('hex')}`
+
+/** Vectors of chunks in the packs already in `dir`, if they were built with the same model
+ * (bare name, e.g. Ollama `bge-m3` = Workers AI `@cf/baai/bge-m3`, verified cosine 1.0000 by
+ * scripts/verify-embedding-space.ts) and dimension. */
+async function loadEmbeddingCache(dir: string, embedder: EmbeddingProvider): Promise<Map<string, number[]>> {
+  const cache = new Map<string, number[]>()
+  if (embedder.modelId === 'deterministic-stub') return cache
+  let files: string[]
+  try {
+    files = (await readdir(dir)).filter((f) => f.endsWith('.pack.json'))
+  } catch {
+    return cache
+  }
+  for (const f of files) {
+    try {
+      const pack = JSON.parse(await readFile(join(dir, f), 'utf8')) as SubjectPack
+      if (bareModelName(pack.embeddingModel) !== bareModelName(embedder.modelId)) continue
+      if (pack.embeddingDim !== embedder.dim) continue
+      for (const c of pack.chunks) cache.set(cacheKey(c.id, c.text), c.embedding)
+    } catch {
+      // unreadable / partial pack — just no cache from it
+    }
+  }
+  return cache
+}
+
 async function embedAll(
   drafts: ChunkDraft[],
   embedder: EmbeddingProvider,
   concurrency = 4,
+  cache: Map<string, number[]> = new Map(),
 ): Promise<Chunk[]> {
   const results: Chunk[] = new Array(drafts.length)
   let next = 0
   let done = 0
+  let reused = 0
   async function worker(): Promise<void> {
     for (;;) {
       const i = next++
       if (i >= drafts.length) return
       const draft = drafts[i]!
-      const embedding = await embedWithRetry(embedder, draft.text)
+      const cached = cache.get(cacheKey(draft.id, draft.text))
+      if (cached) reused++
+      const embedding = cached ?? (await embedWithRetry(embedder, draft.text))
       results[i] = { ...draft, embedding }
       done++
       if (done % 50 === 0 || done === drafts.length) {
-        console.log(`[seed]   embedded ${done}/${drafts.length}`)
+        console.log(`[seed]   embedded ${done}/${drafts.length} (${reused} reused)`)
       }
     }
   }
@@ -160,12 +208,40 @@ export interface SeedOptions {
   includeDemo?: boolean
   /** Output directory for `<subject>.pack.json`. Defaults to `public/packs/`. */
   outDir?: string
+  /** Directory of generated `<subject>-<grade>-<lang>.chunks.json`. Defaults to CORPUS_DIR or corpus/out. */
+  corpusDir?: string
 }
 
 export interface SeedResult {
   subjectId: string
   chunkCount: number
   synthetic: boolean
+  /** Per-grade pack files written for this subject. */
+  grades: PackManifestEntry[]
+  /** False when the all-grades `<subject>.pack.json` was too big and was not written. */
+  legacyWritten: boolean
+}
+
+/** Writes a pack, refusing anything over the Pages per-file limit. Returns its size in bytes. */
+async function writePack(file: string, pack: SubjectPack, enforceLimit: boolean): Promise<number | undefined> {
+  const json = JSON.stringify(pack)
+  const bytes = Buffer.byteLength(json, 'utf8')
+  if (bytes > PACK_MAX_BYTES) {
+    if (enforceLimit) {
+      throw new Error(`${file}: ${(bytes / 2 ** 20).toFixed(1)} MiB exceeds the ${PACK_MAX_BYTES / 2 ** 20} MiB pack limit`)
+    }
+    return undefined
+  }
+  await writeFile(file, json, 'utf8')
+  return bytes
+}
+
+async function readManifest(dir: string): Promise<PackManifest | undefined> {
+  try {
+    return JSON.parse(await readFile(join(dir, PACK_MANIFEST_FILE), 'utf8')) as PackManifest
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -179,6 +255,10 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
   console.log(`[seed] embedding model: ${embedder.modelId} (mode=${mode})${options.includeDemo ? ' — DEMO run (synthetic fallback enabled)' : ''}`)
 
   await mkdir(outDir, { recursive: true })
+  const cache = await loadEmbeddingCache(outDir, embedder)
+  if (cache.size > 0) console.log(`[seed] embedding cache: ${cache.size} vectors from existing packs`)
+  // Keep other subjects' entries when seeding a subset.
+  const previous = await readManifest(outDir)
 
   const only = new Set(options.only ?? [])
   const subjects = listSubjects().filter((s) => only.size === 0 || only.has(s.id))
@@ -186,7 +266,7 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
 
   for (const subject of subjects) {
     const authored = chunkDraftsBySubject[subject.id] ?? []
-    const generated = await loadGeneratedChunks(subject.id)
+    const generated = await loadGeneratedChunks(subject.id, options.corpusDir)
     let drafts: ChunkDraft[] = [...authored, ...generated]
     let synthetic = false
 
@@ -203,22 +283,55 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
       console.log(`[seed] ${subject.id}: ${authored.length} authored + ${generated.length} generated (corpus/out/)`)
     }
 
-    const chunks = await embedAll(drafts, embedder)
-    const pack: SubjectPack = {
+    const chunks = (await embedAll(drafts, embedder, 4, cache)).map((c) => ({ ...c, embedding: roundEmbedding(c.embedding) }))
+    const makePack = (cs: Chunk[]): SubjectPack => ({
       schemaVersion: PACK_SCHEMA_VERSION,
       subjectId: subject.id,
       embeddingModel: embedder.modelId,
       embeddingDim: embedder.dim,
       generatedAt: new Date().toISOString(),
       ...(synthetic ? { synthetic: true } : {}),
-      chunks: chunks.map((c) => ({ ...c, embedding: roundEmbedding(c.embedding) })),
+      chunks: cs,
+    })
+
+    // Legacy all-grades pack, for clients without manifest support — only while it fits.
+    const legacyFile = join(outDir, `${subject.id}.pack.json`)
+    const legacyBytes = await writePack(legacyFile, makePack(chunks), false)
+    if (legacyBytes === undefined) {
+      console.log(`[seed] ${subject.id}: all-grades pack is over the limit — per-grade packs only`)
     }
-    const file = join(outDir, `${subject.id}.pack.json`)
-    await writeFile(file, JSON.stringify(pack), 'utf8')
-    console.log(`[seed] wrote ${file} (${chunks.length} chunks${synthetic ? ', SYNTHETIC' : ''})`)
-    seeded.push({ subjectId: subject.id, chunkCount: chunks.length, synthetic })
+
+    const grades: PackManifestEntry[] = []
+    for (const grade of [...new Set(chunks.map((c) => c.gradeLevel))].sort((a, b) => a - b)) {
+      const gradeChunks = chunks.filter((c) => c.gradeLevel === grade)
+      const file = `${subject.id}-${grade}.pack.json`
+      const bytes = (await writePack(join(outDir, file), makePack(gradeChunks), true))!
+      grades.push({
+        subjectId: subject.id,
+        grade,
+        file,
+        chunkCount: gradeChunks.length,
+        bytes,
+        embeddingModel: embedder.modelId,
+        embeddingDim: embedder.dim,
+        ...(synthetic ? { synthetic: true } : {}),
+      })
+      console.log(`[seed] wrote ${file} (${gradeChunks.length} chunks, ${(bytes / 2 ** 20).toFixed(1)} MiB)`)
+    }
+    seeded.push({ subjectId: subject.id, chunkCount: chunks.length, synthetic, grades, legacyWritten: legacyBytes !== undefined })
   }
 
+  const seededIds = new Set(seeded.map((s) => s.subjectId))
+  const manifest: PackManifest = {
+    schemaVersion: PACK_SCHEMA_VERSION,
+    generatedAt: new Date().toISOString(),
+    packs: [
+      ...(previous?.packs ?? []).filter((p) => !seededIds.has(p.subjectId)),
+      ...seeded.flatMap((s) => s.grades),
+    ].sort((a, b) => a.subjectId.localeCompare(b.subjectId) || a.grade - b.grade),
+  }
+  await writeFile(join(outDir, PACK_MANIFEST_FILE), JSON.stringify(manifest, null, 2) + '\n', 'utf8')
+  console.log(`[seed] wrote ${PACK_MANIFEST_FILE} (${manifest.packs.length} per-grade packs)`)
   return seeded
 }
 

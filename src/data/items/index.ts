@@ -27,9 +27,19 @@ import { history12M4Items } from './history/grade12-m4'
 import { history12M5Items } from './history/grade12-m5'
 import { history12M6Items } from './history/grade12-m6'
 import { history12M8Items } from './history/grade12-m8'
+import { english10M1Items } from './english/grade10-m1'
+import { english10M2Items } from './english/grade10-m2'
+import { english10M3Items } from './english/grade10-m3'
+import { english10M5Items } from './english/grade10-m5'
+import { english11M1Items } from './english/grade11-m1'
+import { english11M3Items } from './english/grade11-m3'
+import { english11M5Items } from './english/grade11-m5'
+import { english12M1Items } from './english/grade12-m1'
+import { english12M3Items } from './english/grade12-m3'
+import { english12M5Items } from './english/grade12-m5'
 
 /** Every quick item, all subjects. Grows module by module; see validateQuickItem for the rules. */
-export const itemBank: QuickItem[] = [...history10M1Items, ...history10M1MapItems, ...history10M2Items, ...history10M3Items, ...history10M4Items, ...history10M5Items, ...history10M6Items, ...history10M7Items, ...history10M8Items, ...history10M9Items, ...history10M10Items, ...romanian10M1Items, ...romanian10M2Items, ...romanian10M3Items, ...romanian10M4Items, ...history11M1Items, ...history11M2Items, ...history11M3Items, ...history11M5Items, ...history11M6Items, ...history11M8Items, ...history12M1Items, ...history12M2Items, ...history12M3Items, ...history12M4Items, ...history12M5Items, ...history12M6Items, ...history12M8Items]
+export const itemBank: QuickItem[] = [...history10M1Items, ...history10M1MapItems, ...history10M2Items, ...history10M3Items, ...history10M4Items, ...history10M5Items, ...history10M6Items, ...history10M7Items, ...history10M8Items, ...history10M9Items, ...history10M10Items, ...romanian10M1Items, ...romanian10M2Items, ...romanian10M3Items, ...romanian10M4Items, ...history11M1Items, ...history11M2Items, ...history11M3Items, ...history11M5Items, ...history11M6Items, ...history11M8Items, ...history12M1Items, ...history12M2Items, ...history12M3Items, ...history12M4Items, ...history12M5Items, ...history12M6Items, ...history12M8Items, ...english10M1Items, ...english10M2Items, ...english10M3Items, ...english10M5Items, ...english11M1Items, ...english11M3Items, ...english11M5Items, ...english12M1Items, ...english12M3Items, ...english12M5Items]
 
 export function itemsForSubject(subjectId: SubjectId): QuickItem[] {
   return itemBank.filter((i) => i.subjectId === subjectId)

@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { beforeAll, describe, it, expect } from 'vitest'
 import { itemBank } from './index'
 import { getSubject } from '@/data/subjectRegistry'
 import { validateQuickItem, gradeQuickItem } from '@/learning/quickGrader'
 import type { QuickItem } from '@/types'
+import { loadMathParser } from '@/learning/math/parse'
+import { answerLatex } from '@/learning/math/grade'
 
 /** A response that should earn full marks — proves every key is self-consistent. */
 function perfect(item: QuickItem) {
@@ -14,8 +16,15 @@ function perfect(item: QuickItem) {
     case 'order': return item.items.map((_, i) => i)
     case 'cloze': return item.blanks.map((b) => b.accepted[0]!)
     case 'short': return item.accepted[0]!
+    case 'math': return item.answer.kind === 'interval' ? item.answer.value : answerLatex(item.answer)
+    case 'mathSteps': return [answerLatex(item.answer)]
   }
 }
+
+// Math keys are checked with the real LaTeX reader.
+beforeAll(async () => {
+  await loadMathParser()
+})
 
 describe('item bank', () => {
   it('ids are unique', () => {
@@ -41,6 +50,11 @@ describe('item bank', () => {
         if (end !== undefined) expect(item.source.page).toBeLessThanOrEqual(end)
       }
       expect(gradeQuickItem(item, perfect(item)).score).toBe(1)
+      // A math key must also reject a wrong answer (guards against keys that accept anything).
+      if (item.type === 'math') {
+        const wrong = item.answer.kind === 'interval' ? '(998;999)' : item.answer.kind === 'roots' ? 'x=999' : '999'
+        expect(gradeQuickItem(item, wrong).score).toBe(0)
+      }
     })
   }
 })

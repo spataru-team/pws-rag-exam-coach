@@ -1,6 +1,8 @@
 import type { QuickItem, QuickResponse, QuickResult } from '@/types'
 import { normalizeForMatch } from './baremGrader'
 import { getMap } from '@/data/maps'
+import { answerLatex, gradeMathItem, gradeMathSteps } from './math/grade'
+import { mathParserReady, tryParseMath } from './math/parse'
 
 /** Letter shown for the i-th region of a hotspot item. */
 export const regionLetter = (i: number) => String.fromCharCode(65 + i)
@@ -84,6 +86,12 @@ export function gradeQuickItem(item: QuickItem, response: QuickResponse): QuickR
       expected = item.accepted[0] ?? ''
       break
     }
+    case 'math':
+    case 'mathSteps': {
+      const g = item.type === 'math' ? gradeMathItem(item, response) : gradeMathSteps(item, response)
+      expected = answerLatex(item.answer)
+      return { itemId: item.id, score: g.score, correct: g.score === 1, answered: g.answered, expected, ...(g.diagnosis ? { diagnosis: g.diagnosis } : {}) }
+    }
   }
   return { itemId: item.id, score, correct: score === 1, answered, expected }
 }
@@ -139,6 +147,16 @@ export function validateQuickItem(item: QuickItem): string[] {
       if (new Set(item.regions).size !== item.regions.length) p.push('hotspot: duplicate regions')
       for (const id of item.regions) if (!map.regions.some((r) => r.id === id)) p.push(`hotspot: unknown region ${id}`)
       if (!(item.correct >= 0 && item.correct < item.regions.length)) p.push('hotspot.correct out of range')
+      break
+    }
+    case 'math':
+    case 'mathSteps': {
+      const a = item.answer
+      const keys = a.kind === 'roots' ? [...a.values] : [a.value]
+      if (item.type === 'mathSteps') keys.push(item.start)
+      if (keys.some((k) => !k.trim())) p.push('math: empty key')
+      // Keys must parse once the LaTeX reader is loaded (CI loads it before validating).
+      if (mathParserReady() && a.kind !== 'interval' && keys.some((k) => tryParseMath(k) === undefined)) p.push('math: key does not parse')
       break
     }
   }

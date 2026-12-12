@@ -1,0 +1,243 @@
+import type { CurriculumModule, Topic } from '@/types'
+
+/**
+ * Mathematics, grades 10 and 12 (Russian-medium lyceum).
+ *
+ * SOURCE: the structure of the approved textbooks, both written to the 2019 lyceum curriculum:
+ *   - grade 10: «Математика», 10 кл., 2025, рус. (ctice id 675);
+ *   - grade 12: «Математика», 12 кл., 2023, рус. (ctice id 540).
+ * Modules = the textbook's «Модуль 1…9», topics = its numbered sections (§). The end-of-module
+ * review exercises and «Итоговый тест» pages belong to the last section's page range.
+ * `metadata.page` = first PRINTED page of the section, from the PDF outline (printed = PDF − 1 in
+ * both books, checked against the page headers).
+ * Both books serve every track: real-profile material is marked inside the lessons, so no
+ * `profiles` are set on modules or topics.
+ */
+const SRC10 = 'Учебник «Математика», 10 кл., 2025, рус. (ctice id 675)'
+const SRC12 = 'Учебник «Математика», 12 кл., 2023, рус. (ctice id 540)'
+
+type L = [ru: string, en: string, page: number]
+interface Unit { ru: string; en: string; lessons: L[] }
+
+const GRADE10: Unit[] = [
+  {
+    ru: 'Действительные числа. Повторение и дополнения',
+    en: 'Real numbers: review and extension',
+    lessons: [
+      ['Рациональные, иррациональные, действительные числа', 'Rational, irrational and real numbers', 4],
+      ['Изображение действительных чисел на числовой оси. Сравнение', 'Real numbers on the number line; comparison', 6],
+      ['Арифметические операции над действительными числами', 'Arithmetic operations on real numbers', 7],
+      ['Пропорции. Проценты', 'Proportions; percentages', 8],
+    ],
+  },
+  {
+    ru: 'Элементы математической логики и теории множеств',
+    en: 'Elements of mathematical logic and set theory',
+    lessons: [
+      ['Множества', 'Sets', 13],
+      ['Элементы математической логики', 'Elements of mathematical logic', 18],
+    ],
+  },
+  {
+    ru: 'Корни. Степени. Логарифмы',
+    en: 'Roots, powers, logarithms',
+    lessons: [
+      ['Корни', 'Roots', 25],
+      ['Степень с действительным показателем', 'Powers with a real exponent', 29],
+      ['Логарифмы', 'Logarithms', 33],
+    ],
+  },
+  {
+    ru: 'Геометрические фигуры на плоскости. Треугольники. Окружность и круг',
+    en: 'Plane figures: triangles, circle and disc',
+    lessons: [
+      ['Элементы дедуктивной геометрии', 'Elements of deductive geometry', 40],
+      ['Окружность и круг', 'Circle and disc', 47],
+      ['Треугольники. Конгруэнтность треугольников. Классификации', 'Triangles: congruence and classification', 51],
+      ['Подобие фигур. Подобие треугольников. Теорема Фалеса', 'Similarity of figures and triangles; Thales’ theorem', 56],
+      ['Замечательные линии и точки треугольника', 'Notable lines and points of a triangle', 59],
+      ['Метрические соотношения в треугольнике', 'Metric relations in a triangle', 62],
+    ],
+  },
+  {
+    ru: 'Одночлены. Многочлены. Алгебраические дроби',
+    en: 'Monomials, polynomials, algebraic fractions',
+    lessons: [
+      ['Одночлены. Операции над одночленами', 'Monomials and operations on them', 71],
+      ['Многочлены', 'Polynomials', 73],
+      ['Многочлены от одной переменной', 'Polynomials in one variable', 76],
+      ['Корни многочленов', 'Roots of polynomials', 81],
+      ['Алгебраические дроби', 'Algebraic fractions', 84],
+    ],
+  },
+  {
+    ru: 'Числовые функции. Основные свойства',
+    en: 'Numerical functions: basic properties',
+    lessons: [
+      ['Понятие функции. Повторение и дополнения', 'The notion of a function: review and extension', 88],
+      ['Основные свойства числовых функций', 'Basic properties of numerical functions', 92],
+    ],
+  },
+  {
+    ru: 'Элементарные функции. Уравнения. Неравенства. Системы. Совокупности',
+    en: 'Elementary functions; equations, inequalities, systems',
+    lessons: [
+      ['Функция, уравнения и неравенства I степени', 'Linear functions, equations and inequalities', 102],
+      ['Функция, уравнения и неравенства II степени. Системы. Совокупности', 'Quadratic functions, equations and inequalities; systems', 113],
+      ['Функция радикал. Степенная функция. Иррациональные уравнения и неравенства', 'Radical and power functions; irrational equations and inequalities', 128],
+      ['Показательная функция. Показательные уравнения и неравенства', 'Exponential functions, equations and inequalities', 139],
+      ['Логарифмическая функция. Логарифмические уравнения и неравенства', 'Logarithmic functions, equations and inequalities', 147],
+    ],
+  },
+  {
+    ru: 'Элементы тригонометрии',
+    en: 'Elements of trigonometry',
+    lessons: [
+      ['Тригонометрические функции', 'Trigonometric functions', 159],
+      ['Преобразования тригонометрических выражений', 'Transforming trigonometric expressions', 169],
+      ['Тригонометрические уравнения', 'Trigonometric equations', 174],
+      ['Тригонометрические неравенства', 'Trigonometric inequalities', 185],
+    ],
+  },
+  {
+    ru: 'Четырехугольники. Многоугольники. Повторение и дополнения',
+    en: 'Quadrilaterals and polygons: review and extension',
+    lessons: [
+      ['Параллелограмм и его свойства. Трапеция', 'The parallelogram and its properties; the trapezium', 195],
+      ['Многоугольники. Правильные многоугольники', 'Polygons; regular polygons', 201],
+      ['Площади плоских фигур', 'Areas of plane figures', 206],
+    ],
+  },
+]
+
+const GRADE12: Unit[] = [
+  {
+    ru: 'Первообразная и неопределенный интеграл',
+    en: 'Antiderivatives and the indefinite integral',
+    lessons: [
+      ['Понятие первообразной функции. Неопределенный интеграл', 'Antiderivatives; the indefinite integral', 6],
+      ['Интегрирование методом замены переменной', 'Integration by substitution', 14],
+      ['Интегрирование по частям', 'Integration by parts', 17],
+    ],
+  },
+  {
+    ru: 'Определенный интеграл',
+    en: 'The definite integral',
+    lessons: [
+      ['Понятие определенного интеграла. Интегрируемые функции', 'The definite integral; integrable functions', 24],
+      ['Основные свойства определенного интеграла', 'Basic properties of the definite integral', 38],
+      ['Методы вычисления определенного интеграла', 'Methods of computing definite integrals', 45],
+    ],
+  },
+  {
+    ru: 'Приложения определенного интеграла',
+    en: 'Applications of the definite integral',
+    lessons: [
+      ['Площадь подграфика функции', 'The area under the graph of a function', 56],
+      ['Объем тела вращения', 'The volume of a solid of revolution', 62],
+    ],
+  },
+  {
+    ru: 'Элементы комбинаторики. Бином Ньютона',
+    en: 'Elements of combinatorics; the binomial theorem',
+    lessons: [
+      ['Элементы комбинаторики', 'Elements of combinatorics', 70],
+      ['Бином Ньютона', 'The binomial theorem', 80],
+    ],
+  },
+  {
+    ru: 'Элементы теории вероятностей',
+    en: 'Elements of probability theory',
+    lessons: [
+      ['Классическое определение вероятности', 'The classical definition of probability', 92],
+      ['Случайные события. Формулы для вычисления вероятностей', 'Random events; probability formulas', 98],
+      ['Независимые случайные события', 'Independent random events', 104],
+      ['Дискретные случайные величины', 'Discrete random variables', 106],
+    ],
+  },
+  {
+    ru: 'Элементы математической статистики и финансовой математики',
+    en: 'Elements of statistics and financial mathematics',
+    lessons: [
+      ['Основные понятия статистики', 'Basic notions of statistics', 114],
+      ['Учет и группировка данных', 'Recording and grouping data', 115],
+      ['Графическое изображение статистических данных', 'Graphs of statistical data', 120],
+      ['Средние величины статистических рядов', 'Averages of statistical series', 127],
+      ['Элементы финансовой математики', 'Elements of financial mathematics', 133],
+    ],
+  },
+  {
+    ru: 'Многогранники',
+    en: 'Polyhedra',
+    lessons: [
+      ['Понятие многогранника', 'The notion of a polyhedron', 146],
+      ['Призма', 'The prism', 148],
+      ['Пирамида', 'The pyramid', 154],
+      ['Усеченная пирамида', 'The truncated pyramid', 158],
+      ['Объемы многогранников', 'Volumes of polyhedra', 160],
+    ],
+  },
+  {
+    ru: 'Тела вращения',
+    en: 'Solids of revolution',
+    lessons: [
+      ['Цилиндр', 'The cylinder', 170],
+      ['Конус', 'The cone', 174],
+      ['Усеченный конус', 'The truncated cone', 178],
+      ['Сфера и шар', 'The sphere and the ball', 183],
+    ],
+  },
+  {
+    ru: 'Итоговое повторение',
+    en: 'Final review',
+    lessons: [
+      ['Комплексные числа', 'Complex numbers', 198],
+      ['Многочлены', 'Polynomials', 200],
+      ['Уравнения. Неравенства. Системы. Совокупности', 'Equations, inequalities, systems', 204],
+      ['Последовательности. Предел последовательности', 'Sequences; the limit of a sequence', 208],
+      ['Предел функции. Непрерывные функции', 'Limits of functions; continuity', 211],
+      ['Дифференцируемые функции', 'Differentiable functions', 216],
+      ['Свойства и приложения дифференцируемых функций', 'Properties and applications of differentiable functions', 220],
+      ['Геометрия на плоскости и в пространстве', 'Plane and solid geometry', 225],
+      ['Элементы тригонометрии', 'Elements of trigonometry', 231],
+      ['Элементы высшей алгебры', 'Elements of higher algebra', 236],
+    ],
+  },
+]
+
+/** Modules whose topics are central to the BAC math paper get examRelevance 'high'. */
+const HIGH_RELEVANCE: Record<number, number[]> = { 10: [3, 7, 8], 12: [1, 2, 3, 4, 5] }
+
+function build(grade: 10 | 12, units: Unit[], src: string): { modules: CurriculumModule[]; topics: Topic[] } {
+  const modules = units.map((u, i): CurriculumModule => ({
+    id: `math${grade}-m${i + 1}`,
+    subjectId: 'math',
+    gradeLevel: grade,
+    order: i + 1,
+    title: { ru: u.ru, en: u.en },
+    source: `${src}, модуль ${i + 1}`,
+  }))
+  const topics = units.flatMap((u, i) =>
+    u.lessons.map(([ru, en, page], k): Topic => ({
+      id: `math${grade}-m${i + 1}-t${k + 1}`,
+      subjectId: 'math',
+      moduleId: `math${grade}-m${i + 1}`,
+      title: { ru, en },
+      skillArea: `math-${grade}`,
+      prerequisites: [],
+      difficulty: 'intermediate',
+      gradeLevel: grade,
+      examRelevance: HIGH_RELEVANCE[grade]!.includes(i + 1) ? 'high' : 'medium',
+      metadata: { page, source: src },
+    })),
+  )
+  return { modules, topics }
+}
+
+const g10 = build(10, GRADE10, SRC10)
+const g12 = build(12, GRADE12, SRC12)
+
+export const math10Modules = g10.modules
+export const math10Topics = g10.topics
+export const math12Modules = g12.modules
+export const math12Topics = g12.topics

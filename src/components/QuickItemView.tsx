@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { QuickItem, QuickResponse, QuickResult } from '@/types'
 import { orderShuffle } from '@/learning/quickGrader'
 import { MapHotspot } from './MapHotspot'
+import { MathInput } from './math/MathInput'
+import { MathText } from './math/MathText'
 
 interface Props {
   item: QuickItem
@@ -18,6 +20,8 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
   const { t } = useTranslation()
   const locked = result !== undefined
   const name = `q-${item.id}`
+  // Math items may carry $…$ LaTeX in the prompt and options.
+  const isMath = item.subjectId === 'math'
 
   // Order items start shuffled (deterministically per item); the response is the
   // arrangement of ORIGINAL indices.
@@ -44,13 +48,13 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
   return (
     <fieldset className="card" style={{ marginBottom: '1rem' }} disabled={locked} lang={item.lang}>
       <legend style={{ fontWeight: 600 }}>
-        {index + 1}. {item.prompt}
+        {index + 1}. {isMath ? <MathText text={item.prompt} /> : item.prompt}
       </legend>
 
       {item.type === 'mcq' &&
         optionOrder.map((i) => ({ o: item.options[i]!, i })).map(({ o, i }) => (
           <label key={i} style={{ display: 'block', margin: '0.3rem 0' }}>
-            <input type="radio" name={name} checked={response === i} onChange={() => onChange(i)} /> {o}
+            <input type="radio" name={name} checked={response === i} onChange={() => onChange(i)} /> {isMath ? <MathText text={o} /> : o}
           </label>
         ))}
 
@@ -73,7 +77,7 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
                 checked={picked.includes(i)}
                 onChange={(e) => onChange(e.target.checked ? [...picked, i] : picked.filter((x) => x !== i))}
               />{' '}
-              {o}
+              {isMath ? <MathText text={o} /> : o}
             </label>
           )
         })}
@@ -152,12 +156,41 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
         />
       )}
 
+      {item.type === 'math' && (
+        <>
+          {item.answer.kind === 'roots' && <p className="muted" style={{ margin: '0.2rem 0' }}>{t('check.rootsHint')}</p>}
+          <MathInput
+            label={t('check.mathAnswer')}
+            value={typeof response === 'string' ? response : ''}
+            onChange={(v) => onChange(v)}
+            disabled={locked}
+          />
+        </>
+      )}
+
+      {item.type === 'mathSteps' && (
+        <MathSteps
+          start={item.start}
+          lines={Array.isArray(response) ? (response as string[]) : ['']}
+          onChange={onChange}
+          locked={locked}
+          badLine={result?.diagnosis && result.diagnosis.step > 0 ? result.diagnosis.step : undefined}
+        />
+      )}
+
       {result && (
         <p role="status" className={result.correct ? '' : 'warning'} style={{ marginTop: '0.6rem' }}>
           {result.correct ? '✅ ' + t('check.correct') : result.score > 0 ? '◐ ' + t('check.partial') : '❌ ' + t('check.wrong')}
           {!result.correct && (
             <>
-              {' '}· {t('check.expected')}: <strong>{result.expected}</strong>
+              {' '}· {t('check.expected')}:{' '}
+              <strong>{item.type === 'math' || item.type === 'mathSteps' ? <MathText text={`$${result.expected}$`} /> : isMath ? <MathText text={result.expected} /> : result.expected}</strong>
+            </>
+          )}
+          {result.diagnosis && (
+            <>
+              <br />
+              {t(`check.${result.diagnosis.step > 0 ? 'diag' : 'diag0'}.${result.diagnosis.kind}`, { step: result.diagnosis.step, value: result.diagnosis.value ?? '' })}
             </>
           )}
           {' '}· {t('check.page', { page: item.source.page })}
@@ -165,5 +198,41 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
         </p>
       )}
     </fieldset>
+  )
+}
+
+/** Line-by-line solution editor for 'mathSteps' items. */
+function MathSteps({ start, lines, onChange, locked, badLine }: {
+  start: string
+  lines: string[]
+  onChange: (r: QuickResponse) => void
+  locked: boolean
+  badLine?: number
+}) {
+  const { t } = useTranslation()
+  const set = (i: number, v: string) => onChange(lines.map((x, k) => (k === i ? v : x)))
+  const remove = (i: number) => onChange(lines.filter((_, k) => k !== i))
+  return (
+    <div>
+      <p className="muted" style={{ margin: '0.2rem 0' }}>{t('check.stepsHint')}</p>
+      <p style={{ margin: '0.3rem 0' }}><MathText text={`$${start}$`} /></p>
+      <ol style={{ paddingLeft: '1.4rem' }}>
+        {lines.map((line, i) => (
+          <li key={i} style={badLine === i + 1 ? { outline: '2px solid #d1242f', borderRadius: 4 } : undefined}>
+            <div className="row" style={{ alignItems: 'center' }}>
+              <div style={{ flex: 1 }}>
+                <MathInput label={t('check.mathStep', { n: i + 1 })} value={line} onChange={(v) => set(i, v)} disabled={locked} />
+              </div>
+              {!locked && lines.length > 1 && (
+                <button type="button" aria-label={t('check.removeStep')} onClick={() => remove(i)}>×</button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {!locked && lines.length < 12 && (
+        <button type="button" onClick={() => onChange([...lines, ''])}>{t('check.addStep')}</button>
+      )}
+    </div>
   )
 }

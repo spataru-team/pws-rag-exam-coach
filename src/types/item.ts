@@ -5,7 +5,7 @@ import type { Difficulty } from './subject'
  * Quick, automatically graded items for topic and module checks. No language model is
  * involved in grading: these are the fast, free part of the check (docs: plan decision 5).
  */
-export type QuickItemType = 'mcq' | 'multi' | 'match' | 'order' | 'cloze' | 'short' | 'hotspot'
+export type QuickItemType = 'mcq' | 'multi' | 'match' | 'order' | 'cloze' | 'short' | 'hotspot' | 'math' | 'mathSteps'
 
 interface QuickItemBase {
   id: string
@@ -48,9 +48,47 @@ export interface ShortItem extends QuickItemBase { type: 'short'; accepted: stri
  */
 export interface HotspotItem extends QuickItemBase { type: 'hotspot'; mapId: string; regions: string[]; correct: number }
 
-export type QuickItem = McqItem | MultiItem | MatchItem | OrderItem | ClozeItem | ShortItem | HotspotItem
+/**
+ * The key of a math item, in LaTeX (the notation MathLive produces). See src/learning/math/grade.ts.
+ *  number         — a constant in final form ("2\sqrt{3}", "\frac{1}{4}", "-3");
+ *  expression     — equivalent expression; `form` 'simplified' (default), 'factored' or 'any';
+ *  roots          — all real roots of an equation ([] = no roots);
+ *  interval       — solution set of an inequality, interval notation ("[1;3)\cup(5;+\infty)");
+ *  antiderivative — any antiderivative (differs from the key by a constant).
+ */
+export type MathAnswer =
+  | { kind: 'number'; value: string }
+  | { kind: 'expression'; value: string; form?: 'any' | 'simplified' | 'factored' }
+  | { kind: 'roots'; values: string[]; variable?: string }
+  | { kind: 'interval'; value: string; variable?: string }
+  | { kind: 'antiderivative'; value: string }
 
-/** Response shapes, by type: mcq/hotspot → number; multi/match/order → number[]; cloze → string[]; short → string. */
+/** Final-answer math item: the student types the answer with the formula keyboard. `$…$` in the prompt is LaTeX. */
+export interface MathItem extends QuickItemBase { type: 'math'; answer: MathAnswer }
+
+/**
+ * Worked solution: starting from `start` (an expression or an equation, LaTeX), the student writes the
+ * solution line by line; the grader names the first faulty line. `window` = where roots are searched
+ * (default [-20; 20]).
+ */
+export interface MathStepsItem extends QuickItemBase {
+  type: 'mathSteps'
+  start: string
+  answer: Extract<MathAnswer, { kind: 'number' | 'expression' | 'roots' }>
+  window?: [number, number]
+}
+
+/** Why a math answer lost marks. `step` = 1-based line of a worked solution; 0 = the final answer. */
+export interface MathDiagnosis {
+  step: number
+  kind: 'unparsed' | 'notEquivalent' | 'lostRoot' | 'extraRoot' | 'wrongComputation' | 'notSimplified' | 'wrongAnswer' | 'noFinalAnswer'
+  /** The root concerned, for lostRoot/extraRoot. */
+  value?: string
+}
+
+export type QuickItem = McqItem | MultiItem | MatchItem | OrderItem | ClozeItem | ShortItem | HotspotItem | MathItem | MathStepsItem
+
+/** Response shapes, by type: mcq/hotspot → number; multi/match/order → number[]; cloze/mathSteps → string[]; short/math → string (LaTeX for math). */
 export type QuickResponse = number | number[] | string | string[] | undefined
 
 export interface QuickResult {
@@ -60,6 +98,8 @@ export interface QuickResult {
   /** Full marks. */
   correct: boolean
   answered: boolean
-  /** The correct answer, human-readable, for feedback. */
+  /** The correct answer, human-readable, for feedback (LaTeX for math items). */
   expected: string
+  /** Math items: what went wrong, and where. */
+  diagnosis?: MathDiagnosis
 }

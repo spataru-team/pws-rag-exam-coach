@@ -7,6 +7,7 @@ import { getSubject } from '@/data/subjectRegistry'
 import { itemsForSubject } from '@/data/items'
 import { buildModuleCheck, buildTopicCheck, scoresByTopic } from '@/learning/check'
 import { gradeQuickItem } from '@/learning/quickGrader'
+import { loadMathParser } from '@/learning/math/parse'
 import { WEAK_THRESHOLD } from '@/learning/mastery'
 import { recordLearningEvent } from '@/services'
 import { QuickItemView } from '@/components/QuickItemView'
@@ -57,6 +58,11 @@ export function Check() {
   useEffect(() => {
     startRef.current = Date.now()
   }, [])
+  const hasMath = items.some((it) => it.type === 'math' || it.type === 'mathSteps')
+  // The LaTeX reader is loaded only for checks that contain math items.
+  useEffect(() => {
+    if (hasMath) void loadMathParser()
+  }, [hasMath])
 
   if (!profile || !subject) return <p>{t('common.loading')}</p>
 
@@ -69,6 +75,7 @@ export function Check() {
   async function submit() {
     if (!profile || !subject) return
     setSaving(true)
+    if (hasMath) await loadMathParser()
     const results = items.map((it) => gradeQuickItem(it, responses[it.id]))
     const timeSpentSec = Math.round((Date.now() - startRef.current) / 1000)
     const perTopic = scoresByTopic(items, results)

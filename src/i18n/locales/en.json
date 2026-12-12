@@ -346,6 +346,33 @@
     "checkModule": "Module check",
     "mapChoice": "Pick the area on the map",
     "region": "Area {{letter}}",
-    "mapMissing": "Map not found."
+    "mapMissing": "Map not found.",
+    "mathAnswer": "Answer (formula)",
+    "mathStep": "Line {{n}}",
+    "addStep": "+ line",
+    "removeStep": "Remove line",
+    "stepsHint": "Write the solution line by line: one transformation per line, the answer on the last line.",
+    "rootsHint": "Separate roots with semicolons: x = 2; x = −3. No roots: ∅.",
+    "mathLoading": "Loading the formula keyboard…",
+    "diag": {
+      "unparsed": "Line {{step}}: could not read it — check brackets and signs.",
+      "notEquivalent": "Error in line {{step}}: not equal to the previous line.",
+      "lostRoot": "Error in line {{step}}: the root {{value}} is lost.",
+      "extraRoot": "Line {{step}}: an extraneous root {{value}} appeared and stayed in the answer — check the domain.",
+      "wrongComputation": "Calculation error in line {{step}}.",
+      "notSimplified": "The value is right, but the answer is not in final form (simplify).",
+      "wrongAnswer": "The answer is wrong.",
+      "noFinalAnswer": "No answer: write the roots on the last line."
+    },
+    "diag0": {
+      "unparsed": "Could not read the answer — check brackets and signs.",
+      "lostRoot": "A root is missing from the answer.",
+      "extraRoot": "The answer has an extraneous root.",
+      "notSimplified": "The value is right, but the answer is not in final form (simplify).",
+      "wrongAnswer": "The answer is wrong.",
+      "notEquivalent": "The answer is wrong.",
+      "wrongComputation": "The answer is wrong.",
+      "noFinalAnswer": "No answer."
+    }
   }
 }

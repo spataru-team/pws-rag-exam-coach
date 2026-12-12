@@ -46,7 +46,7 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
   }
 
   return (
-    <fieldset className="card" style={{ marginBottom: '1rem' }} disabled={locked} lang={item.lang}>
+    <fieldset className="card" style={{ marginBottom: '1rem' }} disabled={locked} lang={item.lang} data-item-id={item.id}>
       <legend style={{ fontWeight: 600 }}>
         {index + 1}. {isMath ? <MathText text={item.prompt} /> : item.prompt}
       </legend>

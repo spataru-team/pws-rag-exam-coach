@@ -10,6 +10,7 @@ import { useAppStore } from '@/app/store'
 import { newId, nowIso } from '@/app/ids'
 import { StatCard, ScoreBar } from '@/components/widgets'
 import { FigureList } from '@/components/FigureView'
+import { paperTitle } from '@/i18n/localize'
 
 type Phase = 'intro' | 'diagnosing' | 'route' | 'drill' | 'final' | 'testB-intro' | 'testB-grading' | 'testB-done'
 
@@ -288,7 +289,7 @@ export function Rescue() {
           <p>{t('rescue.expectedForecast')}: {Math.round(forecast.expectedForecast)}</p>
           {testBScore ? (
             <p>
-              Test B ({testBPaper?.title}): {testBScore.awarded} / {testBScore.max} —{' '}
+              Test B ({paperTitle(testBPaper, lang)}): {testBScore.awarded} / {testBScore.max} —{' '}
               <strong>
                 {testBScore.awarded / testBScore.max >= officialScore / paper.totalPoints
                   ? t('rescue.transferConfirmed')
@@ -311,7 +312,7 @@ export function Rescue() {
       {phase === 'testB-intro' && testBPaper && (
         <section className="card">
           <h2>{t('rescue.startTestB')}</h2>
-          <p className="muted">{testBPaper.title}</p>
+          <p className="muted">{paperTitle(testBPaper, lang)}</p>
           {testBPaper.sourceText && (
             <details open>
               <summary>{t('exam.readingText')}</summary>

@@ -28,6 +28,7 @@ export const mathSb26: ExamPaper = {
   grade: 12,
   profile: 'real', // source: 12_mat_test_r_ru_sb26.pdf ("r" = profil real)
   title: 'Sesiunea de bază — Matematică, profil real (extras)',
+  titleI18n: { en: 'Main session — Mathematics, science track (excerpt)' },
   timeLimitMin: 90,
   totalPoints: 36,
   items: [

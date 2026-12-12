@@ -60,6 +60,7 @@ export const romanian10SummativeA: ExamPaper = {
   grade: 10,
   source: 'model',
   title: 'Evaluare sumativă, cl. a X-a — model A: Biblioteca din pod',
+  titleI18n: { en: 'Summative test, grade 10 — model A: «Biblioteca din pod»' },
   timeLimitMin: 90,
   totalPoints: 60,
   sourceText: `Biblioteca din pod
@@ -130,6 +131,7 @@ export const romanian10SummativeB: ExamPaper = {
   grade: 10,
   source: 'model',
   title: 'Evaluare sumativă, cl. a X-a — model B: Sâmbăta de la centrul de zi',
+  titleI18n: { en: 'Summative test, grade 10 — model B: «Sâmbăta de la centrul de zi»' },
   timeLimitMin: 90,
   totalPoints: 60,
   sourceText: `Sâmbăta de la centrul de zi

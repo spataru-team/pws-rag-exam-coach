@@ -9,6 +9,7 @@ import { useAppStore } from '@/app/store'
 import { newId, nowIso } from '@/app/ids'
 import { FigureList } from '@/components/FigureView'
 import { clearExamDraft, loadExamDraft, saveExamDraft } from '@/learning/examDraft'
+import { paperTitle } from '@/i18n/localize'
 
 type Phase = 'intro' | 'inprogress' | 'grading' | 'results'
 
@@ -173,7 +174,7 @@ export function Exam() {
     // Anti-cheat: block the right-click context menu across the exam screen.
     <div onContextMenu={(e) => e.preventDefault()}>
       <h1>{t('exam.title')}</h1>
-      <p className="muted">{paper.title}</p>
+      <p className="muted">{paperTitle(paper, lang)}</p>
 
       {phase === 'intro' && (
         <section className="card">
@@ -261,9 +262,9 @@ export function Exam() {
                 <FigureList assets={item.assets} lang={lang} />
                 {r.lowConfidence && <p className="muted">{t('exam.lowConfidence')}</p>}
                 {r.perCriterion.filter((c) => c.comment).map((c) => (
-                  <p key={c.id} style={{ margin: '0.2rem 0' }}>• {c.awarded}/{c.max} — {c.comment}</p>
+                  <p key={c.id} style={{ margin: '0.2rem 0' }}>• {c.awarded}/{c.max} — {c.commentKey ? t(c.commentKey, c.commentParams) : c.comment}</p>
                 ))}
-                {r.advice && <p><em>{t('exam.advice')}:</em> {r.advice}</p>}
+                {r.advice && <p><em>{t('exam.advice')}:</em> {r.adviceKey ? t(r.adviceKey) : r.advice}</p>}
               </section>
             )
           })}

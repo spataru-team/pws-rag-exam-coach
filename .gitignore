@@ -70,3 +70,8 @@ corpus/out/
 
 # coverage-report output (npm run coverage:report)
 /coverage/
+
+# Playwright (npm run e2e)
+test-results/
+playwright-report/
+.playwright-mcp/

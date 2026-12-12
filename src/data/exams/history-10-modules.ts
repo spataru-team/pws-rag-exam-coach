@@ -1,4 +1,5 @@
 import type { ExamItem, ExamPaper } from '@/types'
+import { history10Modules } from '@/data/curriculum/history/grade10'
 
 /**
  * History grade 10 (ctice 653, Russian edition) — MODULE papers ("модульная работа").
@@ -401,3 +402,14 @@ export const history10ModulePapers: ExamPaper[] = [
   history10Module1, history10Module2, history10Module3, history10Module4, history10Module5,
   history10Module6, history10Module7, history10Module8, history10Module9, history10Module10,
 ]
+
+// Interface-language titles, from the curriculum's module titles (the items stay in Russian).
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+for (const [i, p] of history10ModulePapers.entries()) {
+  const mod = history10Modules.find((m) => m.id === p.moduleId)
+  p.titleI18n = {
+    ru: p.title,
+    ...(mod?.title.en ? { en: `Module test, grade 10 — section ${ROMAN[i]}: ${mod.title.en}` } : {}),
+    ...(mod?.title.ro ? { ro: `Lucrare modulară, clasa a X-a — unitatea ${ROMAN[i]}: ${mod.title.ro}` } : {}),
+  }
+}

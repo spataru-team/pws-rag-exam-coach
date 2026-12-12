@@ -43,7 +43,7 @@ export function gradeShortDeterministic(item: ExamItem, answer: string): BaremRe
       : `Recunoscute automat: ${awarded}/${item.maxPoints}. Variantele neobișnuite pot fi corecte — verifică baremul.`
   return {
     itemId: item.id,
-    perCriterion: [{ id: item.id, awarded, max: item.maxPoints, comment }],
+    perCriterion: [{ id: item.id, awarded, max: item.maxPoints, comment, commentKey: awarded === item.maxPoints ? 'exam.auto.wordsAll' : 'exam.auto.wordsSome', commentParams: { awarded, max: item.maxPoints } }],
     awarded,
     max: item.maxPoints,
     advice: '',
@@ -63,7 +63,7 @@ function gradeSlots(item: ExamItem, slots: string[][], answer: string): BaremRes
       : `Верных позиций: ${right} из ${slots.length}. Проверь порядок: ответ на каждую позицию — на своём месте.`
   return {
     itemId: item.id,
-    perCriterion: [{ id: item.id, awarded, max: item.maxPoints, comment }],
+    perCriterion: [{ id: item.id, awarded, max: item.maxPoints, comment, commentKey: right === slots.length ? 'exam.auto.slotsAll' : 'exam.auto.slotsSome', commentParams: { right, total: slots.length } }],
     awarded,
     max: item.maxPoints,
     advice: '',

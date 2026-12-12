@@ -36,7 +36,7 @@ export interface GradeDeps {
 }
 
 /** Zeroed self-assessment result (blank answer or LLM unavailable/invalid). */
-function selfResult(item: ExamItem, advice: string): BaremResult {
+function selfResult(item: ExamItem, advice: string, adviceKey?: string): BaremResult {
   const slots = criteriaSlots(item)
   return {
     itemId: item.id,
@@ -44,6 +44,7 @@ function selfResult(item: ExamItem, advice: string): BaremResult {
     awarded: 0,
     max: item.maxPoints,
     advice,
+    ...(adviceKey ? { adviceKey } : {}),
     mode: 'self',
     lowConfidence: true,
   }
@@ -74,7 +75,7 @@ export async function gradeItem(
     return gradeShortDeterministic(item, answer)
   }
   if (!answer.trim()) {
-    return selfResult(item, 'Fără răspuns — verifică baremul și încearcă din nou.')
+    return selfResult(item, 'Fără răspuns — verifică baremul și încearcă din nou.', 'exam.auto.noAnswer')
   }
 
   const subCriteria = item.subCriteria ?? []
@@ -149,11 +150,12 @@ export async function gradeItem(
         awarded: perCriterion.reduce((s, r) => s + r.awarded, 0),
         max: item.maxPoints,
         advice: LLM_UNAVAILABLE_ADVICE,
+        adviceKey: 'exam.auto.llmUnavailable',
         mode: 'hybrid',
         lowConfidence: true,
       }
     }
-    return selfResult(item, LLM_UNAVAILABLE_ADVICE)
+    return selfResult(item, LLM_UNAVAILABLE_ADVICE, 'exam.auto.llmUnavailable')
   }
 }
 

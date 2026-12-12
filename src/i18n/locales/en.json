@@ -256,7 +256,15 @@
     "saved": "Saved",
     "noPaper": "No mock exam is available for this subject yet.",
     "figure": "Figure",
-    "figureZoom": "Zoom into figure"
+    "figureZoom": "Zoom into figure",
+    "auto": {
+      "wordsAll": "All words correct.",
+      "wordsSome": "Recognised automatically: {{awarded}}/{{max}}. Unusual variants may still be right — check the barem.",
+      "slotsAll": "Every position is correct.",
+      "slotsSome": "Correct positions: {{right}} of {{total}}. Check the order: each answer must be in its own position.",
+      "noAnswer": "No answer — check the barem and try again.",
+      "llmUnavailable": "Automatic grading is not available right now — compare your answer with the barem."
+    }
   },
   "rescue": {
     "navTitle": "Rescue",

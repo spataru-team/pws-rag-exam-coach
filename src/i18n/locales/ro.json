@@ -256,7 +256,15 @@
     "saved": "Salvat",
     "noPaper": "Încă nu există un examen de probă pentru această disciplină.",
     "figure": "Figura",
-    "figureZoom": "Mărește figura"
+    "figureZoom": "Mărește figura",
+    "auto": {
+      "wordsAll": "Toate cuvintele corecte.",
+      "wordsSome": "Recunoscute automat: {{awarded}}/{{max}}. Variantele neobișnuite pot fi corecte — verifică baremul.",
+      "slotsAll": "Toate pozițiile sunt corecte.",
+      "slotsSome": "Poziții corecte: {{right}} din {{total}}. Verifică ordinea: fiecare răspuns trebuie să fie pe poziția sa.",
+      "noAnswer": "Fără răspuns — verifică baremul și încearcă din nou.",
+      "llmUnavailable": "Evaluarea automată nu este disponibilă acum — compară-ți răspunsul cu baremul."
+    }
   },
   "rescue": {
     "navTitle": "Recuperare",

@@ -14,6 +14,7 @@ export const romanianSb26: ExamPaper = {
   year: 2026,
   grade: 9,
   title: 'Sesiunea de bază — Faptă mică sau… (gimnaziu, alolingvi)',
+  titleI18n: { en: 'Main session — Romanian for minority-language schools (gymnasium)' },
   timeLimitMin: 120,
   totalPoints: 50,
   sourceText: `Faptă mică sau …

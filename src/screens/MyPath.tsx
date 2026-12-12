@@ -5,6 +5,7 @@ import type { TopicMastery } from '@/types'
 import { useAppStore } from '@/app/store'
 import { getSubject } from '@/data/subjectRegistry'
 import { masteryRepo } from '@/storage'
+import { itemsForSubject } from '@/data/items'
 import { localize } from '@/i18n/localize'
 import {
   annotateTrajectory,
@@ -42,6 +43,8 @@ export function MyPath() {
   const lang = profile.interfaceLanguage
   const grade = effectiveGrade(profile, subject)
   const track = normalizeProfileForGrade(grade, profile.curriculumProfile)
+  // Topics that already have approved quick items can be checked; others only practised.
+  const checkable = new Set(itemsForSubject(subject.id).filter((i) => i.status === 'approved').map((i) => i.topicId))
   const { modules, next } = annotateTrajectory(buildTrajectory(subject, { grade, profile: track }), masteries)
 
   return (
@@ -64,6 +67,16 @@ export function MyPath() {
             <h2 style={{ marginTop: 0 }}>
               {STATUS_ICON[mod.status]} {i + 1}. {localize(mod.module.title, lang)}
             </h2>
+            {!mod.synthetic && mod.topics.some(({ topic }) => checkable.has(topic.id)) && (
+              <button
+                type="button"
+                style={{ float: 'right' }}
+                onClick={() => navigate(`/check?module=${encodeURIComponent(mod.module.id)}`)}
+                aria-label={`${t('check.checkModule')}: ${localize(mod.module.title, lang)}`}
+              >
+                {t('check.checkModule')}
+              </button>
+            )}
             <p className="muted">
               {t('path.progress', { done: mod.masteredCount, total: mod.topics.length })} · {t(`path.status.${mod.status}`)}
               {mod.synthetic && <> · {t('path.synthetic')}</>}
@@ -82,15 +95,27 @@ export function MyPath() {
                       <span className="muted">({t(`path.status.${status}`)})</span>
                       {isNext && <strong> — {t('path.next')}</strong>}
                     </span>
+                    <span className="row">
+                    {checkable.has(topic.id) && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/check?topic=${encodeURIComponent(topic.id)}`)}
+                        aria-label={`${t('check.checkTopic')}: ${localize(topic.title, lang)}`}
+                      >
+                        {t('check.checkTopic')}
+                      </button>
+                    )}
                     {status !== 'mastered' && (
                       <button
                         type="button"
                         className={isNext ? 'primary' : ''}
                         onClick={() => navigate(`/practice?topic=${encodeURIComponent(topic.id)}`)}
+                        aria-label={`${t('path.practice')}: ${localize(topic.title, lang)}`}
                       >
                         {t('path.practice')}
                       </button>
                     )}
+                    </span>
                   </li>
                 )
               })}

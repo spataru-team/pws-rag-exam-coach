@@ -39,6 +39,8 @@ export type ActivityType =
   | 'review'
   | 'reflection'
   | 'model_lab'
+  /** Automatically graded topic or module check (quick items). */
+  | 'check'
 
 export type ExerciseResult = 'correct' | 'partial' | 'incorrect' | 'skipped'
 

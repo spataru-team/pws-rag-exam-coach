@@ -316,5 +316,31 @@
     "synthetic": "Topics not yet grouped into curriculum modules",
     "allDone": "All topics of this grade are mastered.",
     "moduleCheck": "A module is complete when all its topics are mastered."
+  },
+  "check": {
+    "title": "Check",
+    "topicTitle": "Topic check: {{title}}",
+    "moduleTitle": "Module check: {{title}}",
+    "intro": "{{count}} items, marked instantly. About 5 minutes per topic.",
+    "submit": "Check",
+    "correct": "correct",
+    "partial": "partly correct",
+    "wrong": "wrong",
+    "expected": "answer",
+    "page": "textbook p. {{page}}",
+    "score": "{{score}} of {{max}} ({{pct}}%)",
+    "time": "Time: {{min}} min {{sec}} s",
+    "notYet": "not mastered yet",
+    "moduleDone": "Module mastered.",
+    "moduleNotYet": "The module is complete when all its topics are mastered.",
+    "backToPath": "Back to my path",
+    "retry": "Try again",
+    "noItems": "Items for this topic are not ready yet.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "blank": "Gap {{n}}",
+    "answer": "Answer",
+    "checkTopic": "Check",
+    "checkModule": "Module check"
   }
 }

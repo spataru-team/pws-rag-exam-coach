@@ -316,5 +316,31 @@
     "synthetic": "Teme încă negrupate pe unități de învățare",
     "allDone": "Toate temele acestei clase sunt însușite.",
     "moduleCheck": "Unitatea se încheie când toate temele ei sunt însușite."
+  },
+  "check": {
+    "title": "Verificare",
+    "topicTitle": "Verificarea temei: {{title}}",
+    "moduleTitle": "Evaluarea unității: {{title}}",
+    "intro": "{{count}} itemi, verificare imediată. Circa 5 minute pe temă.",
+    "submit": "Verifică",
+    "correct": "corect",
+    "partial": "parțial",
+    "wrong": "greșit",
+    "expected": "corect",
+    "page": "manual, p. {{page}}",
+    "score": "{{score}} din {{max}} ({{pct}}%)",
+    "time": "Timp: {{min}} min {{sec}} s",
+    "notYet": "încă neînsușit",
+    "moduleDone": "Unitatea este însușită.",
+    "moduleNotYet": "Unitatea se încheie când toate temele ei sunt însușite.",
+    "backToPath": "La parcursul meu",
+    "retry": "Încearcă din nou",
+    "noItems": "Itemii pentru această temă nu sunt încă gata.",
+    "moveUp": "Mai sus",
+    "moveDown": "Mai jos",
+    "blank": "Spațiul {{n}}",
+    "answer": "Răspuns",
+    "checkTopic": "Verifică",
+    "checkModule": "Evaluarea unității"
   }
 }

@@ -33,8 +33,14 @@ describe('MyPath screen', () => {
     const subject = getSubject('romanian')!
     const grade9 = subject.topicTree.filter((tp) => tp.gradeLevel === 9)
     expect(grade9.length).toBeGreaterThan(0)
-    expect(await screen.findAllByRole('button', { name: t('path.practice') })).toHaveLength(grade9.length)
+    expect(await screen.findAllByRole('button', { name: new RegExp(`^${t('path.practice')}: `) })).toHaveLength(grade9.length)
     expect(screen.getAllByText(new RegExp(t('path.next'))).length).toBe(1)
+  })
+
+  it('every action button names its topic for screen readers', async () => {
+    renderPath({ grade: 9 })
+    const first = getSubject('romanian')!.topicTree.find((tp) => tp.gradeLevel === 9)!
+    expect(await screen.findByRole('button', { name: `${t('path.practice')}: ${first.title.ru ?? first.title.en}` })).toBeInTheDocument()
   })
 
   it('a grade without topics says so instead of showing an empty list', async () => {

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { runDiagnostic, buildForecast, selectTestBPaper } from './rescueService'
 import { romanianSb26 } from '@/data/exams/romanian-sb26'
 import { romanianPr26 } from '@/data/exams/romanian-pr26'
+import { romanian10SummativeA, romanian10SummativeB } from '@/data/exams/romanian-10-summative'
 import type { ExamPaper } from '@/types'
 
 describe('runDiagnostic', () => {
@@ -44,6 +45,12 @@ describe('selectTestBPaper', () => {
   it('returns undefined when the diagnostic is the only registered paper', () => {
     const only = paper('only', 2026)
     expect(selectTestBPaper([only], only, new Set())).toBeUndefined()
+  })
+
+  it('Test B stays within the diagnostic paper\'s school grade', () => {
+    const pool = [romanianPr26, romanianSb26, romanian10SummativeA, romanian10SummativeB]
+    expect(selectTestBPaper(pool, romanian10SummativeA, new Set())?.id).toBe('ro10-sb')
+    expect(selectTestBPaper(pool, romanianSb26, new Set())?.id).toBe('ro-pr26')
   })
 
   it('works against the real registry (romanian has 2 papers today)', () => {

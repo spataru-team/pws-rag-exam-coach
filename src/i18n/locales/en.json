@@ -231,6 +231,7 @@
     "title": "Mock exam",
     "start": "Start mock exam",
     "intro": "Authentic past-year paper. {{points}} points, {{minutes}} minutes.",
+    "introModel": "Model paper built on the textbook's summative test (not an official exam). {{points}} points, {{minutes}} minutes.",
     "readingText": "Reading text",
     "timeLeft": "Time left",
     "submit": "Submit for grading",

@@ -257,6 +257,7 @@ export function computeForecast(
   officialScore: number,
   paperMaxPoints: number,
   perSkillDrills: { skillTag: RescueSkillTag; lostPoints: number; drillResults: BaremResult[] }[],
+  thresholds: { passThreshold: number; safetyTarget: number } = RESCUE_CONFIG,
 ): RescueForecast {
   let confirmedGain = 0
   let potentialGain = 0
@@ -278,8 +279,8 @@ export function computeForecast(
     potentialGain,
     conservativeForecast,
     expectedForecast,
-    passThreshold: RESCUE_CONFIG.passThreshold,
-    safetyTarget: RESCUE_CONFIG.safetyTarget,
+    passThreshold: thresholds.passThreshold,
+    safetyTarget: thresholds.safetyTarget,
     evidenceConfidence: overallConfidence,
   }
 }

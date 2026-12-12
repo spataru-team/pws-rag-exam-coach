@@ -4,7 +4,7 @@ import type { BaremResult, ExamPaper, RescueForecast, RescueSession, RescueSkill
 import { getExamPaper, examPapersForSubject } from '@/data/exams'
 import { microdrillsForSkill } from '@/data/exams/microdrills'
 import { runDiagnostic, runDrillsForSkill, buildForecast, selectTestBPaper } from '@/services'
-import { RESCUE_CONFIG } from '@/learning'
+import { rescueThresholdsFor } from '@/learning/rescueConfig'
 import { examAttemptRepo, rescueSessionRepo } from '@/storage'
 import { useAppStore } from '@/app/store'
 import { newId, nowIso } from '@/app/ids'
@@ -22,8 +22,16 @@ type Phase = 'intro' | 'diagnosing' | 'route' | 'drill' | 'final' | 'testB-intro
 // separate diagnostic (see src/data/exams/index.ts), so reusing "paper #1"
 // here would be wrong even for romanian. Other subjects fall through to the
 // existing "no paper" empty state until Rescue Mode is generalized per-subject.
-const DIAGNOSTIC_PAPER_ID_BY_SUBJECT: Partial<Record<SubjectId, string>> = {
-  romanian: 'ro-sb26',
+// Within a subject the student's grade picks the paper when one is registered for it
+// (grade 10 → the model summative A, Test B → model B); `default` covers every other grade.
+const DIAGNOSTIC_PAPER_ID_BY_SUBJECT: Partial<Record<SubjectId, { default: string; byGrade?: Record<number, string> }>> = {
+  romanian: { default: 'ro-sb26', byGrade: { 10: 'ro10-sa' } },
+}
+
+function diagnosticPaperIdFor(subjectId: SubjectId, grade: number | undefined): string | undefined {
+  const entry = DIAGNOSTIC_PAPER_ID_BY_SUBJECT[subjectId]
+  if (!entry) return undefined
+  return (grade !== undefined ? entry.byGrade?.[grade] : undefined) ?? entry.default
 }
 
 export function Rescue() {
@@ -32,7 +40,7 @@ export function Rescue() {
   const providerConfig = useAppStore((s) => s.providerConfig)
   const apiKey = useAppStore((s) => s.apiKey)
 
-  const diagnosticPaperId = profile ? DIAGNOSTIC_PAPER_ID_BY_SUBJECT[profile.currentSubjectId] : undefined
+  const diagnosticPaperId = profile ? diagnosticPaperIdFor(profile.currentSubjectId, profile.grade) : undefined
   const paper = diagnosticPaperId ? getExamPaper(diagnosticPaperId) : undefined
   const lang = profile?.interfaceLanguage ?? 'ru'
 
@@ -166,6 +174,8 @@ export function Rescue() {
     setPhase('testB-done')
   }
 
+  const thresholds = rescueThresholdsFor(paper)
+  const hasTestB = selectTestBPaper(examPapersForSubject(profile.currentSubjectId, profile.curriculumProfile), paper, new Set()) !== undefined
   const safe = evidence.filter((e) => e.state === 'likelyStrong' || e.state === 'confirmedStrong')
   const recoverable = evidence.filter((e) => e.state === 'recoverable')
   const expensive = evidence.filter((e) => e.state === 'expensive')
@@ -216,9 +226,9 @@ export function Rescue() {
         <section className="card">
           <StatCard label={t('rescue.currentResult')} value={`${officialScore} / ${paper.totalPoints}`} />
           <ScoreBar value={officialScore / paper.totalPoints} />
-          <p>{t('rescue.passThreshold')}: {RESCUE_CONFIG.passThreshold}</p>
-          <p>{t('rescue.safetyTarget')}: {RESCUE_CONFIG.safetyTarget}</p>
-          {officialScore >= RESCUE_CONFIG.safetyTarget && <p>{t('rescue.alreadySafe')}</p>}
+          <p>{t('rescue.passThreshold')}: {thresholds.passThreshold}</p>
+          <p>{t('rescue.safetyTarget')}: {thresholds.safetyTarget}</p>
+          {officialScore >= thresholds.safetyTarget && <p>{t('rescue.alreadySafe')}</p>}
 
           <h2>🟢 {t('rescue.safeZoneTitle')}</h2>
           <ul>{safe.map((e) => <li key={e.skillTag}>{t(`rescue.skillTag.${e.skillTag}`)}</li>)}</ul>
@@ -286,7 +296,7 @@ export function Rescue() {
               </strong>
             </p>
           ) : (
-            examPapersForSubject(profile!.currentSubjectId, profile!.curriculumProfile).length > 1 && (
+            hasTestB && (
               <>
                 <p className="muted">{t('rescue.testBIntro')}</p>
                 <button type="button" onClick={() => void startTestB()} disabled={submitting}>

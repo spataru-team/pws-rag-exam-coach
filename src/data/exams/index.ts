@@ -2,10 +2,11 @@ import type { CurriculumProfile, ExamPaper, SubjectId } from '@/types'
 import { romanianPr26 } from './romanian-pr26'
 import { romanianSb26 } from './romanian-sb26'
 import { mathSb26 } from './math-sb26'
+import { romanian10SummativeA, romanian10SummativeB } from './romanian-10-summative'
 
 /** Read-only exam papers per subject. pr26 stays first/default for the existing /exam screen. */
 export const examPapersBySubject: Partial<Record<SubjectId, ExamPaper[]>> = {
-  romanian: [romanianPr26, romanianSb26],
+  romanian: [romanianPr26, romanianSb26, romanian10SummativeA, romanian10SummativeB],
   math: [mathSb26],
 }
 
@@ -22,6 +23,25 @@ export function examPapersForSubject(subjectId: SubjectId, profile?: CurriculumP
   const all = examPapersBySubject[subjectId] ?? []
   if (!profile) return all
   return all.filter((p) => !p.profile || p.profile === profile)
+}
+
+/**
+ * The papers a given student should sit: those written for the student's own school grade
+ * when any exist (a grade-10 student gets the grade-10 summative papers, not the grade-9
+ * national exam), otherwise every paper of the subject (the pre-grade behaviour). Then the
+ * curriculum-profile filter, again falling back to the unfiltered list if it empties it.
+ * Registry order is kept, so [0] is still the curated default within the chosen set.
+ */
+export function examPapersForStudent(
+  subjectId: SubjectId,
+  student: { grade?: number; profile?: CurriculumProfile },
+): ExamPaper[] {
+  const all = examPapersBySubject[subjectId] ?? []
+  const ofGrade = student.grade === undefined ? [] : all.filter((p) => p.grade === student.grade)
+  const base = ofGrade.length > 0 ? ofGrade : all
+  if (!student.profile) return base
+  const ofProfile = base.filter((p) => !p.profile || p.profile === student.profile)
+  return ofProfile.length > 0 ? ofProfile : base
 }
 
 export function getExamPaper(paperId: string): ExamPaper | undefined {

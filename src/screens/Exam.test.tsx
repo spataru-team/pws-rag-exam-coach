@@ -48,3 +48,24 @@ describe('Exam screen — draft recovery and time limit', () => {
     await waitFor(() => expect(loadExamDraft(profile.localId, paper.id)).toBeNull())
   })
 })
+
+describe('Exam screen — paper chosen by the student\'s grade', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('a grade-10 student gets the grade-10 model paper, labelled as a model, not a past paper', async () => {
+    useAppStore.setState({ profile: { ...profile, grade: 10 } as StudentProfile })
+    render(<Exam />)
+    expect(await screen.findByText(/model A: Biblioteca din pod/)).toBeInTheDocument()
+    expect(screen.getByText(/Модельный вариант/)).toBeInTheDocument()
+    expect(screen.queryByText(/Реальный прошлогодний/)).not.toBeInTheDocument()
+  })
+
+  it('a grade-9 student still gets the official pr26 paper', async () => {
+    useAppStore.setState({ profile: { ...profile, grade: 9 } as StudentProfile })
+    render(<Exam />)
+    expect((await screen.findAllByText(/Fapte, nu vorbe/)).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Реальный прошлогодний/)).toBeInTheDocument()
+  })
+})

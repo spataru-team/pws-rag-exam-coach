@@ -98,3 +98,21 @@ export const RESCUE_CONFIG = {
   } satisfies Record<RescueErrorType, number>,
   perSkill: PER_SKILL,
 } as const satisfies RescueConfig
+
+/**
+ * Pass / safety thresholds for one paper. The grade-9 ANCE papers (50 p) use the OFFICIAL
+ * values above. Other papers have no official scale (grade 10 has no national exam): the
+ * same fractions of the total are used, rounded up — a PEDAGOGICAL choice, 60 p → 16 / 22.
+ */
+export function rescueThresholdsFor(paper: { totalPoints: number }): { passThreshold: number; safetyTarget: number } {
+  if (paper.totalPoints === 50) return { passThreshold: RESCUE_CONFIG.passThreshold, safetyTarget: RESCUE_CONFIG.safetyTarget }
+  return {
+    passThreshold: Math.ceil((paper.totalPoints * RESCUE_CONFIG.passThreshold) / 50),
+    safetyTarget: Math.ceil((paper.totalPoints * RESCUE_CONFIG.safetyTarget) / 50),
+  }
+}
+
+/** RESCUE_CONFIG with the thresholds of `paper` (see rescueThresholdsFor). */
+export function rescueConfigFor(paper: { totalPoints: number }): RescueConfig {
+  return { ...RESCUE_CONFIG, ...rescueThresholdsFor(paper) }
+}

@@ -153,6 +153,120 @@ export const microdrillsBySkill: Partial<Record<RescueSkillTag, DrillItem[]>> = 
       subCriteria: [{ id: 'volum', title: { ru: 'Объём', ro: 'Volum' }, maxPoints: 2, rule: '2 p. pentru 4 enunțuri; 1 p. pentru 3.', skillTag: 'eseu-volum' }],
     },
   ],
+  // P1 skills — added with the grade-10 summative models (romanian-10-summative.ts), which test
+  // them; until then a route skill with no drills was kept out of the route (rescueService).
+  'completare-text': [
+    {
+      id: 'drill-completare-1', order: 1, skillTag: 'completare-text', type: 'open', maxPoints: 3,
+      prompt: 'Citește: „Biblioteca școlii s-a mutat în sala de la etajul doi. Acum are calculatoare noi și un colț pentru lectură. Elevii pot împrumuta cărți de luni până vineri.” Transcrie enunțurile care indică: a. unde se află biblioteca; b. ce s-a schimbat în ea; c. când se pot împrumuta cărți.',
+      baremRule: 'Câte 1 punct pentru fiecare enunț transcris corect (3 enunțuri).',
+      acceptedAnswers: ['Biblioteca școlii s-a mutat în sala de la etajul doi.', 'Acum are calculatoare noi și un colț pentru lectură.', 'Elevii pot împrumuta cărți de luni până vineri.'],
+    },
+    {
+      id: 'drill-completare-2', order: 2, skillTag: 'completare-text', type: 'open', maxPoints: 3,
+      prompt: 'Citește: „Mihai s-a trezit devreme, pentru că avea concurs. A luat micul dejun în grabă. La concurs, a obținut locul al doilea.” Completează enunțurile, folosind textul: a) Mihai s-a trezit devreme...; b) Micul dejun...; c) La concurs...',
+      baremRule: 'Câte 1 punct pentru fiecare enunț completat corect, conform textului.',
+      acceptedAnswers: ['Mihai s-a trezit devreme, pentru că avea concurs.', 'Micul dejun l-a luat în grabă.', 'La concurs, a obținut locul al doilea.'],
+    },
+    {
+      id: 'drill-completare-3', order: 3, skillTag: 'completare-text', type: 'open', maxPoints: 3,
+      prompt: 'Citește: „Voluntarii au plantat o sută de copaci lângă școală. Primarul le-a mulțumit în fața tuturor. Anul viitor, ei vor curăța malul râului.” Transcrie enunțurile care indică: a. ce au făcut voluntarii; b. cine le-a mulțumit; c. ce planuri au.',
+      baremRule: 'Câte 1 punct pentru fiecare enunț transcris corect (3 enunțuri).',
+      acceptedAnswers: ['Voluntarii au plantat o sută de copaci lângă școală.', 'Primarul le-a mulțumit în fața tuturor.', 'Anul viitor, ei vor curăța malul râului.'],
+    },
+  ],
+  'sinonime-antonime': [
+    {
+      id: 'drill-sinonime-1', order: 1, skillTag: 'sinonime-antonime', type: 'short', maxPoints: 4,
+      prompt: 'Scrie câte un sinonim pentru: frumos, a începe; și câte un antonim pentru: vesel, a urca. Separă răspunsurile prin virgulă.',
+      baremRule: 'Câte 1 punct pentru fiecare cuvânt corect.',
+      acceptedAnswers: ['minunat', 'încântător', 'arătos', 'chipeș', 'a porni', 'a demara', 'a iniția', 'trist', 'abătut', 'posomorât', 'a coborî'],
+    },
+    {
+      id: 'drill-sinonime-2', order: 2, skillTag: 'sinonime-antonime', type: 'short', maxPoints: 4,
+      prompt: 'Scrie câte un sinonim pentru: curajos, a vorbi; și câte un antonim pentru: aproape, a câștiga. Separă răspunsurile prin virgulă.',
+      baremRule: 'Câte 1 punct pentru fiecare cuvânt corect.',
+      acceptedAnswers: ['viteaz', 'îndrăzneț', 'brav', 'neînfricat', 'a grăi', 'a spune', 'a discuta', 'a conversa', 'departe', 'a pierde'],
+    },
+    {
+      id: 'drill-sinonime-3', order: 3, skillTag: 'sinonime-antonime', type: 'short', maxPoints: 4,
+      prompt: 'Scrie câte un sinonim pentru: liniștit, a privi; și câte un antonim pentru: bogat, a intra. Separă răspunsurile prin virgulă.',
+      baremRule: 'Câte 1 punct pentru fiecare cuvânt corect.',
+      acceptedAnswers: ['calm', 'tihnit', 'potolit', 'senin', 'a se uita', 'a contempla', 'a observa', 'sărac', 'nevoiaș', 'a ieși'],
+    },
+  ],
+  'enunt-reflexiv': [
+    {
+      id: 'drill-enunt-1', order: 1, skillTag: 'enunt-reflexiv', type: 'open', maxPoints: 2,
+      prompt: 'Scrie câte un enunț dezvoltat cu fiecare expresie: a-și da silința; a pune la inimă.',
+      baremRule: 'Câte 1 punct pentru fiecare enunț dezvoltat în care expresia este folosită corect.',
+    },
+    {
+      id: 'drill-enunt-2', order: 2, skillTag: 'enunt-reflexiv', type: 'open', maxPoints: 2,
+      prompt: 'Scrie câte un enunț dezvoltat cu fiecare cuvânt: a aminti; a-și aminti.',
+      baremRule: 'Câte 1 punct pentru fiecare enunț dezvoltat corect; verbul reflexiv trebuie folosit cu pronumele potrivit.',
+    },
+    {
+      id: 'drill-enunt-3', order: 3, skillTag: 'enunt-reflexiv', type: 'open', maxPoints: 3,
+      prompt: 'Scrie câte un enunț dezvoltat cu fiecare expresie: din când în când; a ține minte; a da de veste.',
+      baremRule: 'Câte 1 punct pentru fiecare enunț dezvoltat în care expresia este folosită corect.',
+    },
+  ],
+  concluzii: [
+    {
+      id: 'drill-concluzii-1', order: 1, skillTag: 'concluzii', type: 'open', maxPoints: 2,
+      prompt: 'Citește: „Ion a pierdut meciul, dar a doua zi a venit primul la antrenament.” Alege titlul potrivit și argumentează alegerea într-un enunț: „Înfrângerea”; „Încă o încercare”; „Meciul”.',
+      baremRule: '1 p. pentru alegerea titlului; 1 p. pentru argumentul legat de text.',
+    },
+    {
+      id: 'drill-concluzii-2', order: 2, skillTag: 'concluzii', type: 'open', maxPoints: 3,
+      prompt: 'Citește: „Maria a găsit pe stradă un portofel cu acte și bani. S-a oprit și s-a uitat în jur.” Propune, în trei enunțuri, un final al întâmplării.',
+      baremRule: 'Câte 1 punct pentru fiecare enunț logic legat de text (3 enunțuri).',
+    },
+    {
+      id: 'drill-concluzii-3', order: 3, skillTag: 'concluzii', type: 'open', maxPoints: 3,
+      prompt: 'Formulează, în trei enunțuri, concluzia care reiese din proverbul „Cine se scoală de dimineață departe ajunge”.',
+      baremRule: 'Câte 1 punct pentru fiecare enunț care formulează o concluzie adecvată.',
+    },
+  ],
+  'portret-caracterizare': [
+    {
+      id: 'drill-portret-1', order: 1, skillTag: 'portret-caracterizare', type: 'open', maxPoints: 4,
+      prompt: 'Citește: „Elena împarte mereu gustarea cu colegii. Când cineva lipsește, îi trimite temele. La olimpiadă a învățat zile întregi.” Numește patru trăsături ale Elenei și argumentează fiecare printr-o faptă din text.',
+      baremRule: 'Câte 1 punct pentru fiecare trăsătură argumentată cu o faptă din text.',
+      acceptedAnswers: ['generoasă', 'grijulie', 'săritoare', 'harnică', 'perseverentă'],
+    },
+    {
+      id: 'drill-portret-2', order: 2, skillTag: 'portret-caracterizare', type: 'open', maxPoints: 4,
+      prompt: 'Caracterizează, în patru enunțuri argumentate, un personaj dintr-o operă studiată în clasa a X-a (de exemplu, Ghiță din „Moara cu noroc” sau Dan din „Dan, căpitan de plai”).',
+      baremRule: 'Câte 1 punct pentru fiecare trăsătură argumentată cu o faptă a personajului.',
+    },
+    {
+      id: 'drill-portret-3', order: 3, skillTag: 'portret-caracterizare', type: 'open', maxPoints: 4,
+      prompt: 'Descrie, în patru enunțuri, un prieten: două trăsături fizice și două trăsături morale, fiecare cu un exemplu.',
+      baremRule: '1 p. pentru fiecare trăsătură (2 fizice + 2 morale), cu exemplu.',
+    },
+  ],
+  'eseu-coerenta': [
+    {
+      id: 'drill-coerenta-1', order: 1, skillTag: 'eseu-coerenta', type: 'open', maxPoints: 2,
+      prompt: 'Leagă enunțurile într-un text coerent, folosind conectori (în primul rând, de asemenea, prin urmare, în concluzie): „Lectura dezvoltă vocabularul. Lectura ne învață să gândim. Trebuie să citim zilnic.”',
+      baremRule: '2 p. pentru un text coerent cu cel puțin trei conectori folosiți corect; 1 p. pentru coerență parțială.',
+      subCriteria: [{ id: 'coerenta', title: { ru: 'Связность', ro: 'Coerență' }, maxPoints: 2, rule: '2 p. coerență deplină; 1 p. parțială.', skillTag: 'eseu-coerenta' }],
+    },
+    {
+      id: 'drill-coerenta-2', order: 2, skillTag: 'eseu-coerenta', type: 'open', maxPoints: 2,
+      prompt: 'Scrie un paragraf din patru enunțuri despre voluntariat: o idee, un argument, un exemplu și o concluzie, legate prin conectori.',
+      baremRule: '2 p. pentru un paragraf în care ideea, argumentul, exemplul și concluzia se leagă logic; 1 p. pentru coerență parțială.',
+      subCriteria: [{ id: 'coerenta', title: { ru: 'Связность', ro: 'Coerență' }, maxPoints: 2, rule: '2 p. coerență deplină; 1 p. parțială.', skillTag: 'eseu-coerenta' }],
+    },
+    {
+      id: 'drill-coerenta-3', order: 3, skillTag: 'eseu-coerenta', type: 'open', maxPoints: 2,
+      prompt: 'Rescrie enunțurile în ordinea logică și leagă-le într-un paragraf: „În concluzie, sportul ne face mai puternici. Mai întâi, sportul întărește corpul. Apoi, el ne învață disciplina.”',
+      baremRule: '2 p. pentru ordinea logică și legarea corectă; 1 p. pentru ordine corectă fără legare.',
+      subCriteria: [{ id: 'coerenta', title: { ru: 'Связность', ro: 'Coerență' }, maxPoints: 2, rule: '2 p. coerență deplină; 1 p. parțială.', skillTag: 'eseu-coerenta' }],
+    },
+  ],
 }
 
 export function microdrillsForSkill(tag: RescueSkillTag): DrillItem[] {

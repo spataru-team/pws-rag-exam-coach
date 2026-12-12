@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BaremResult, ExamAttempt, ExamFeedback } from '@/types'
-import { examPapersForSubject } from '@/data/exams'
+import { examPapersForStudent } from '@/data/exams'
 import { gradeAttempt } from '@/services'
 import { examAttemptRepo } from '@/storage'
 import { useAppStore } from '@/app/store'
@@ -26,9 +26,9 @@ export function Exam() {
   // student's curriculumProfile is known, prefer [0] of the profile-matching subset; if
   // that subset is empty (only the other track is registered so far), fall back to the
   // unfiltered [0] rather than showing "no paper" when one does technically exist.
+  // The student's grade picks the paper set first (grade 10 → the grade-10 summative papers).
   const paper = profile
-    ? (examPapersForSubject(profile.currentSubjectId, profile.curriculumProfile)[0] ??
-      examPapersForSubject(profile.currentSubjectId)[0])
+    ? examPapersForStudent(profile.currentSubjectId, { grade: profile.grade, profile: profile.curriculumProfile })[0]
     : undefined
   const lang = profile?.interfaceLanguage ?? 'ru'
 
@@ -172,7 +172,7 @@ export function Exam() {
 
       {phase === 'intro' && (
         <section className="card">
-          <p>{t('exam.intro', { points: paper.totalPoints, minutes: paper.timeLimitMin })}</p>
+          <p>{t(paper.source === 'model' ? 'exam.introModel' : 'exam.intro', { points: paper.totalPoints, minutes: paper.timeLimitMin })}</p>
           {paper.sourceText && (
             <details>
               <summary>{t('exam.readingText')}</summary>

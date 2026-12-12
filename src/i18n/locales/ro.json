@@ -231,6 +231,7 @@
     "title": "Examen de probă",
     "start": "Începe examenul de probă",
     "intro": "Variantă autentică din anii trecuți. {{points}} puncte, {{minutes}} minute.",
+    "introModel": "Variantă model după evaluarea sumativă din manual (nu este un examen oficial). {{points}} puncte, {{minutes}} minute.",
     "readingText": "Text pentru lectură",
     "timeLeft": "Timp rămas",
     "submit": "Trimite spre evaluare",

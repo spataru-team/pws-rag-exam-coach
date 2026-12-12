@@ -1,4 +1,5 @@
 import type { Subject } from '@/types'
+import { romanian10Modules, romanian10Topics } from '@/data/curriculum/romanian/grade10'
 
 /**
  * Romanian — the first complete MVP subject. Built for students from
@@ -201,6 +202,8 @@ export const romanianSubject: Subject = {
       gradeLevel: 9,
       examRelevance: 'core',
     },
+    ...romanian10Topics,
   ],
+  modules: [...romanian10Modules],
   metadata: { supportLanguage: 'ru' },
 }

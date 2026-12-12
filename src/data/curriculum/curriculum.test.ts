@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { listSubjects } from '@/data/subjectRegistry'
 import { history10Modules, history10Topics } from './history/grade10'
+import { romanian10Modules, romanian10Topics } from './romanian/grade10'
 
 describe('curriculum data integrity (all subjects)', () => {
   for (const subject of listSubjects()) {
@@ -50,6 +51,25 @@ describe('history grade 10 (textbook ctice 653)', () => {
     for (const x of [...history10Modules, ...history10Topics]) {
       expect(x.title.ru, x.id).toBeTruthy()
       expect(x.title.en, x.id).toBeTruthy()
+    }
+  })
+})
+
+describe('romanian grade 10, alolingvi (textbook ctice 711)', () => {
+  it('has 4 content units × 4 themes, printed pages ascending', () => {
+    expect(romanian10Modules).toHaveLength(4)
+    expect(romanian10Topics).toHaveLength(16)
+    for (const m of romanian10Modules) expect(romanian10Topics.filter((t) => t.moduleId === m.id)).toHaveLength(4)
+    const pages = romanian10Topics.map((t) => t.metadata?.page as number)
+    expect([...pages].sort((a, b) => a - b)).toEqual(pages)
+  })
+  it('titles in ro (textbook), ru (students) and en (presentation); every theme lists texts and grammar', () => {
+    for (const x of [...romanian10Modules, ...romanian10Topics]) {
+      expect(x.title.ro && x.title.ru && x.title.en, x.id).toBeTruthy()
+    }
+    for (const t of romanian10Topics) {
+      expect((t.metadata?.texts as string[]).length, t.id).toBeGreaterThan(0)
+      expect((t.metadata?.language as string[]).length, t.id).toBeGreaterThan(0)
     }
   })
 })

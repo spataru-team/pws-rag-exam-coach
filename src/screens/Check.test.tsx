@@ -61,7 +61,7 @@ describe('Check screen', () => {
   })
 
   it('a topic without items says so', () => {
-    renderAt('/check?topic=hist10-m10-t1')
+    renderAt('/check?topic=ro10-m4-t1')
     expect(screen.getByText(t('check.noItems'))).toBeInTheDocument()
   })
 })

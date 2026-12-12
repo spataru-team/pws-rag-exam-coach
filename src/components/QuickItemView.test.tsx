@@ -26,6 +26,17 @@ describe('QuickItemView', () => {
     expect(onChange).toHaveBeenCalledWith([undefined, 0])
   })
 
+  it('mcq: options are shown in a per-item shuffled order, the response is the original index', () => {
+    const item: QuickItem = { ...base, id: 's1', type: 'mcq', options: ['right', 'w1', 'w2', 'w3'], correct: 0 }
+    const onChange = vi.fn()
+    render(<QuickItemView item={item} index={0} response={undefined} onChange={onChange} />)
+    const shown = screen.getAllByRole('radio').map((r) => r.parentElement!.textContent!.trim())
+    expect(shown).toEqual(orderShuffle(4, 's1:options').map((i) => item.options[i]))
+    expect(shown).not.toEqual(item.options)
+    fireEvent.click(screen.getByLabelText('right'))
+    expect(onChange).toHaveBeenCalledWith(0)
+  })
+
   it('cloze: one input per gap', () => {
     const item: QuickItem = { ...base, id: 'c1', type: 'cloze', text: 'A ___ B ___.', blanks: [{ accepted: ['x'] }, { accepted: ['y'] }] }
     const onChange = vi.fn()

@@ -25,6 +25,12 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
     () => (item.type === 'order' ? orderShuffle(item.items.length, item.id) : []),
     [item],
   )
+  // Options (mcq/multi) and match answers are shown in a per-item shuffled order: the bank
+  // lists the correct option first more often than not. Responses keep ORIGINAL indices.
+  const optionOrder = useMemo(() => {
+    const n = item.type === 'mcq' || item.type === 'multi' ? item.options.length : item.type === 'match' ? item.right.length : 0
+    return n > 0 ? orderShuffle(n, `${item.id}:options`) : []
+  }, [item])
   const arrangement = item.type === 'order' ? ((response as number[] | undefined) ?? initialOrder) : []
 
   function move(pos: number, delta: -1 | 1) {
@@ -42,7 +48,7 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
       </legend>
 
       {item.type === 'mcq' &&
-        item.options.map((o, i) => (
+        optionOrder.map((i) => ({ o: item.options[i]!, i })).map(({ o, i }) => (
           <label key={i} style={{ display: 'block', margin: '0.3rem 0' }}>
             <input type="radio" name={name} checked={response === i} onChange={() => onChange(i)} /> {o}
           </label>
@@ -58,7 +64,7 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
       )}
 
       {item.type === 'multi' &&
-        item.options.map((o, i) => {
+        optionOrder.map((i) => ({ o: item.options[i]!, i })).map(({ o, i }) => {
           const picked = (response as number[] | undefined) ?? []
           return (
             <label key={i} style={{ display: 'block', margin: '0.3rem 0' }}>
@@ -89,8 +95,8 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
                 style={{ width: 'auto' }}
               >
                 <option value="">—</option>
-                {item.right.map((r, j) => (
-                  <option key={j} value={j}>{r}</option>
+                {optionOrder.map((j) => (
+                  <option key={j} value={j}>{item.right[j]}</option>
                 ))}
               </select>
             </div>

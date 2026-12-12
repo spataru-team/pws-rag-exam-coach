@@ -29,8 +29,10 @@ const RELEVANCE_RANK: Record<Topic['examRelevance'], number> = {
 export function buildDiagnostic(
   subject: Subject,
   maxItems = 6,
+  /** Topics to diagnose — the student's grade/track (topicsForStudent); defaults to all. */
+  topics: Topic[] = subject.topicTree,
 ): DiagnosticItem[] {
-  const sorted = [...subject.topicTree].sort(
+  const sorted = [...topics].sort(
     (a, b) =>
       RELEVANCE_RANK[a.examRelevance] - RELEVANCE_RANK[b.examRelevance] ||
       DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty],

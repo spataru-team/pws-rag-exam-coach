@@ -87,3 +87,57 @@ describe('effectiveGrade / normalizeProfileForGrade', () => {
     expect(normalizeProfileForGrade(12, undefined)).toBeUndefined()
   })
 })
+
+describe('annotateTrajectory (status per topic/module, next step)', () => {
+  const m = (topicId: string, masteryScore: number, attempts = 3) =>
+    ({ subjectId: 'history', topicId, masteryScore, accuracy: masteryScore, confidence: 0.5, attempts }) as const
+
+  it('topic: not started / in progress / mastered (threshold 0.6)', async () => {
+    const { annotateTrajectory } = await import('./trajectory')
+    const path = buildTrajectory(subject, { grade: 10, profile: 'real' })
+    const ann = annotateTrajectory(path, [m('t10-1', 0.8), m('t10-3', 0.4)])
+    expect(ann.modules[0]!.topics.map((t) => t.status)).toEqual(['mastered', 'in_progress'])
+    expect(ann.modules[1]!.topics.map((t) => t.status)).toEqual(['not_started', 'not_started'])
+  })
+
+  it('a module is mastered only when every topic is; progress counts mastered topics', async () => {
+    const { annotateTrajectory } = await import('./trajectory')
+    const path = buildTrajectory(subject, { grade: 10, profile: 'real' })
+    const ann = annotateTrajectory(path, [m('t10-1', 0.8), m('t10-3', 0.7), m('t10-2', 0.9)])
+    expect(ann.modules[0]!.status).toBe('mastered')
+    expect(ann.modules[0]!.masteredCount).toBe(2)
+    expect(ann.modules[1]!.status).toBe('in_progress')
+    expect(ann.modules[2]!.status).toBe('not_started')
+  })
+
+  it('next step = first unmastered topic of the first unmastered module, in curriculum order', async () => {
+    const { annotateTrajectory } = await import('./trajectory')
+    const path = buildTrajectory(subject, { grade: 10, profile: 'real' })
+    const ann = annotateTrajectory(path, [m('t10-1', 0.8), m('t10-3', 0.7), m('t10-2', 0.9)])
+    expect(ann.next).toEqual({ moduleId: 'm10-b', topicId: 't10-real-only' })
+  })
+
+  it('zero attempts counts as not started even with a stored score; all done → next is null', async () => {
+    const { annotateTrajectory } = await import('./trajectory')
+    const path = buildTrajectory(subject, { grade: 11 })
+    expect(annotateTrajectory(path, [m('t11', 0.9, 0)]).modules[0]!.topics[0]!.status).toBe('not_started')
+    expect(annotateTrajectory(path, [m('t11', 0.9)]).next).toBeNull()
+  })
+})
+
+describe('topicsForStudent', () => {
+  it('returns the student grade and track only', async () => {
+    const { topicsForStudent } = await import('./trajectory')
+    expect(topicsForStudent(subject, { grade: 10, curriculumProfile: 'umanist' }).map((t) => t.id)).toEqual([
+      't10-1', 't10-2', 't10-3', 't10-u', 't10-loose',
+    ])
+  })
+  it('falls back to every topic when the grade has none (subjects not yet modelled per grade)', async () => {
+    const { topicsForStudent } = await import('./trajectory')
+    expect(topicsForStudent(subject, { grade: 12 })).toHaveLength(subject.topicTree.length)
+  })
+  it('legacy profile without grade uses the subject default grade', async () => {
+    const { topicsForStudent } = await import('./trajectory')
+    expect(topicsForStudent(subject, {}).map((t) => t.id)).toEqual(['t9'])
+  })
+})

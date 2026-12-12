@@ -1,4 +1,5 @@
 import type { Subject } from '@/types'
+import { history10Modules, history10Topics } from '@/data/curriculum/history/grade10'
 
 /**
  * History — active subject. Answers must be grounded strictly in retrieved
@@ -114,5 +115,7 @@ export const historySubject: Subject = {
       gradeLevel: 8,
       examRelevance: 'medium',
     },
+    ...history10Topics,
   ],
+  modules: [...history10Modules],
 }

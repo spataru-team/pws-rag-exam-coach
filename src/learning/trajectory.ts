@@ -1,4 +1,5 @@
-import type { CurriculumModule, CurriculumProfile, Subject, Topic } from '@/types'
+import type { CurriculumModule, CurriculumProfile, Subject, Topic, TopicMastery } from '@/types'
+import { WEAK_THRESHOLD } from './mastery'
 
 /** First grade with real/umanist tracks (liceu). */
 export const FIRST_LYCEUM_GRADE = 10
@@ -68,4 +69,80 @@ export function buildTrajectory(subject: Subject, input: TrajectoryInput): Traje
     })
   }
   return path.filter((step) => step.topics.length > 0)
+}
+
+export type PathStatus = 'not_started' | 'in_progress' | 'mastered'
+
+export interface AnnotatedTopic {
+  topic: Topic
+  status: PathStatus
+  masteryScore: number
+}
+export interface AnnotatedModule extends Omit<TrajectoryModule, 'topics'> {
+  topics: AnnotatedTopic[]
+  status: PathStatus
+  masteredCount: number
+}
+export interface AnnotatedTrajectory {
+  modules: AnnotatedModule[]
+  /** Where the student should go next; null when every topic is mastered. */
+  next: { moduleId: string; topicId: string } | null
+}
+
+/** Mastery threshold shared with learning/mastery.ts (WEAK_THRESHOLD). */
+const MASTERED_AT = WEAK_THRESHOLD
+
+function topicStatus(m: TopicMastery | undefined): PathStatus {
+  if (!m || m.attempts === 0) return 'not_started'
+  return m.masteryScore >= MASTERED_AT ? 'mastered' : 'in_progress'
+}
+
+/**
+ * Adds progress to a path: per-topic status from stored mastery, per-module status (mastered only
+ * when every topic is), and the next step — the first unmastered topic of the first unmastered
+ * module, so the student goes topic → module in curriculum order.
+ */
+export function annotateTrajectory(
+  path: TrajectoryModule[],
+  masteries: Pick<TopicMastery, 'topicId' | 'masteryScore' | 'attempts'>[],
+): AnnotatedTrajectory {
+  const byTopic = new Map(masteries.map((m) => [m.topicId, m as TopicMastery]))
+  const modules: AnnotatedModule[] = path.map((step) => {
+    const topics = step.topics.map((topic) => {
+      const m = byTopic.get(topic.id)
+      return { topic, status: topicStatus(m), masteryScore: m?.masteryScore ?? 0 }
+    })
+    const masteredCount = topics.filter((t) => t.status === 'mastered').length
+    const status: PathStatus =
+      masteredCount === topics.length
+        ? 'mastered'
+        : topics.some((t) => t.status !== 'not_started')
+          ? 'in_progress'
+          : 'not_started'
+    return { ...step, topics, status, masteredCount }
+  })
+  let next: AnnotatedTrajectory['next'] = null
+  for (const mod of modules) {
+    const t = mod.topics.find((x) => x.status !== 'mastered')
+    if (t) {
+      next = { moduleId: mod.module.id, topicId: t.topic.id }
+      break
+    }
+  }
+  return { modules, next }
+}
+
+/**
+ * The topics that belong to this student: their grade and track. Subjects that do not yet
+ * have topics for that grade fall back to the whole topic tree — the behaviour before grades
+ * existed — so no screen goes empty while curriculum data is being added grade by grade.
+ */
+export function topicsForStudent(
+  subject: Subject,
+  student: { grade?: number; curriculumProfile?: CurriculumProfile },
+): Topic[] {
+  const grade = effectiveGrade(student, subject)
+  const profile = normalizeProfileForGrade(grade, student.curriculumProfile)
+  const own = subject.topicTree.filter((t) => t.gradeLevel === grade && inTrack(t, profile))
+  return own.length > 0 ? own : subject.topicTree
 }

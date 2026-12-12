@@ -13,7 +13,8 @@
     "export": "Export",
     "settings": "Settings",
     "exam": "Mock exam",
-    "rescue": "Rescue"
+    "rescue": "Rescue",
+    "path": "My path"
   },
   "common": {
     "continue": "Continue",
@@ -298,5 +299,22 @@
       "eseu-volum": "Essay: length",
       "corectitudine": "Overall correctness"
     }
+  },
+  "path": {
+    "title": "My path",
+    "gradeTrack": "Grade {{grade}} · {{track}}",
+    "gradeOnly": "Grade {{grade}}",
+    "progress": "{{done}} of {{total}} topics",
+    "status": {
+      "not_started": "not started",
+      "in_progress": "in progress",
+      "mastered": "mastered"
+    },
+    "next": "Next step",
+    "practice": "Practise",
+    "empty": "No topics for grade {{grade}} in this subject yet. Pick another subject or grade in Settings.",
+    "synthetic": "Topics not yet grouped into curriculum modules",
+    "allDone": "All topics of this grade are mastered.",
+    "moduleCheck": "A module is complete when all its topics are mastered."
   }
 }

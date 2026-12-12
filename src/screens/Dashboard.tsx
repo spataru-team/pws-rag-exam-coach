@@ -19,6 +19,7 @@ export function Dashboard() {
     void loadDashboard(profile.currentSubjectId, {
       studyMode: profile.studyMode,
       ...(profile.examDate ? { examDate: profile.examDate } : {}),
+      student: profile,
     }).then(setData)
   }, [profile])
 

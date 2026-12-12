@@ -11,6 +11,7 @@ import { newId, nowIso } from '@/app/ids'
 import { localize } from '@/i18n/localize'
 import { speak } from '@/a11y/speech'
 import { FigureList } from '@/components/FigureView'
+import { topicsForStudent } from '@/learning/trajectory'
 
 const POMODORO_SEC = 20 * 60
 
@@ -23,7 +24,7 @@ export function Practice() {
   const apiKey = useAppStore((s) => s.apiKey)
 
   const subject = profile ? getSubject(profile.currentSubjectId) : undefined
-  const topicId = params.get('topic') ?? subject?.topicTree[0]?.id ?? ''
+  const topicId = params.get('topic') ?? (subject && profile ? topicsForStudent(subject, profile)[0]?.id : undefined) ?? ''
   const topic = profile ? getTopic(profile.currentSubjectId, topicId) : undefined
   const lang = profile?.interfaceLanguage ?? 'ru'
 

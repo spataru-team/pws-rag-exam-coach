@@ -47,7 +47,14 @@ describe('history module papers in the registry', () => {
     expect(examPapersForStudent('history', { grade: 10 })[0]?.id).toBe('hist10-m1-mw')
   })
 
-  it('a module without a paper has none', () => {
-    expect(modulePaperFor('hist10-m9')).toBeUndefined()
+  it('every grade-10 history module has exactly one paper', () => {
+    const modules = getSubject('history')!.modules!.filter((m) => m.gradeLevel === 10)
+    expect(modules).toHaveLength(10)
+    for (const m of modules) expect(modulePaperFor(m.id)?.moduleId).toBe(m.id)
+    expect(new Set(history10ModulePapers.map((p) => p.id)).size).toBe(history10ModulePapers.length)
+  })
+
+  it('an unknown module has no paper', () => {
+    expect(modulePaperFor('hist10-m99')).toBeUndefined()
   })
 })

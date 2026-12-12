@@ -55,10 +55,10 @@ describe('MyPath screen', () => {
     ).toBeInTheDocument()
   })
 
-  it('history grade 10: the modules with a module paper get a «Модульная работа» button', async () => {
+  it('history grade 10: every module gets a «Модульная работа» button', async () => {
     renderPath({ grade: 10, currentSubjectId: 'history', activeSubjects: ['history'] })
     const buttons = await screen.findAllByRole('button', { name: new RegExp(`^${t('path.modulePaper')}: `) })
-    expect(buttons).toHaveLength(2)
+    expect(buttons).toHaveLength(10)
     expect(buttons[0]!.getAttribute('aria-label')).toContain('Древние цивилизации')
   })
 })

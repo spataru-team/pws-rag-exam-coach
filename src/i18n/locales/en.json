@@ -341,6 +341,9 @@
     "blank": "Gap {{n}}",
     "answer": "Answer",
     "checkTopic": "Check",
-    "checkModule": "Module check"
+    "checkModule": "Module check",
+    "mapChoice": "Pick the area on the map",
+    "region": "Area {{letter}}",
+    "mapMissing": "Map not found."
   }
 }

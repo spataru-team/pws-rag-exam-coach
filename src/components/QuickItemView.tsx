@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { QuickItem, QuickResponse, QuickResult } from '@/types'
 import { orderShuffle } from '@/learning/quickGrader'
+import { MapHotspot } from './MapHotspot'
 
 interface Props {
   item: QuickItem
@@ -46,6 +47,15 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
             <input type="radio" name={name} checked={response === i} onChange={() => onChange(i)} /> {o}
           </label>
         ))}
+
+      {item.type === 'hotspot' && (
+        <MapHotspot
+          item={item}
+          value={typeof response === 'number' ? response : undefined}
+          onChange={(i) => onChange(i)}
+          revealed={locked}
+        />
+      )}
 
       {item.type === 'multi' &&
         item.options.map((o, i) => {

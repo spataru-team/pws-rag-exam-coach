@@ -341,6 +341,9 @@
     "blank": "Пропуск {{n}}",
     "answer": "Ответ",
     "checkTopic": "Проверить",
-    "checkModule": "Проверка модуля"
+    "checkModule": "Проверка модуля",
+    "mapChoice": "Выбери область на карте",
+    "region": "Область {{letter}}",
+    "mapMissing": "Карта не найдена."
   }
 }

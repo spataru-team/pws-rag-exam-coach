@@ -87,3 +87,24 @@ describe('orderShuffle', () => {
     for (let i = 0; i < 30; i++) expect(orderShuffle(4, `s${i}`)).not.toEqual([0, 1, 2, 3])
   })
 })
+
+describe('hotspot items', () => {
+  const item = {
+    id: 'm1', subjectId: 'history', topicId: 't', difficulty: 'basic', status: 'approved', lang: 'ru',
+    prompt: 'Где Месопотамия?', source: { page: 20 }, type: 'hotspot', mapId: 'ancient-east',
+    regions: ['egypt', 'mesopotamia', 'indus'], correct: 1,
+  } satisfies QuickItem
+
+  it('grades the picked region; feedback names the right one with its letter', () => {
+    expect(gradeQuickItem(item, 1)).toMatchObject({ score: 1, correct: true })
+    const wrong = gradeQuickItem(item, 0)
+    expect(wrong).toMatchObject({ score: 0, answered: true })
+    expect(wrong.expected).toBe('B — Месопотамия (междуречье Тигра и Евфрата)')
+  })
+
+  it('validator catches unknown maps and regions', () => {
+    expect(validateQuickItem(item)).toEqual([])
+    expect(validateQuickItem({ ...item, mapId: 'nope' } as QuickItem)).toEqual(['hotspot: unknown map nope'])
+    expect(validateQuickItem({ ...item, regions: ['egypt', 'atlantis'], correct: 0 } as QuickItem)).toEqual(['hotspot: unknown region atlantis'])
+  })
+})

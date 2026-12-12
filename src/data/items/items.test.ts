@@ -8,6 +8,7 @@ import type { QuickItem } from '@/types'
 function perfect(item: QuickItem) {
   switch (item.type) {
     case 'mcq': return item.correct
+    case 'hotspot': return item.correct
     case 'multi': return item.correct
     case 'match': return item.pairs
     case 'order': return item.items.map((_, i) => i)

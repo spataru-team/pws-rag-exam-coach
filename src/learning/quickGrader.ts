@@ -1,5 +1,9 @@
 import type { QuickItem, QuickResponse, QuickResult } from '@/types'
 import { normalizeForMatch } from './baremGrader'
+import { getMap } from '@/data/maps'
+
+/** Letter shown for the i-th region of a hotspot item. */
+export const regionLetter = (i: number) => String.fromCharCode(65 + i)
 
 /** Strict text comparison: case and spacing only; Romanian cedilla letters unified. */
 function normalizeStrict(s: string): string {
@@ -34,6 +38,13 @@ export function gradeQuickItem(item: QuickItem, response: QuickResponse): QuickR
     case 'mcq': {
       score = response === item.correct ? 1 : 0
       expected = item.options[item.correct] ?? ''
+      break
+    }
+    case 'hotspot': {
+      score = response === item.correct ? 1 : 0
+      const region = getMap(item.mapId)?.regions.find((r) => r.id === item.regions[item.correct])
+      const name = region ? (region.name[item.lang] ?? region.name.en ?? region.id) : ''
+      expected = `${regionLetter(item.correct)} — ${name}`
       break
     }
     case 'multi': {
@@ -118,6 +129,18 @@ export function validateQuickItem(item: QuickItem): string[] {
     case 'short':
       if (item.accepted.length === 0) p.push('short.accepted empty')
       break
+    case 'hotspot': {
+      const map = getMap(item.mapId)
+      if (!map) {
+        p.push(`hotspot: unknown map ${item.mapId}`)
+        break
+      }
+      if (item.regions.length < 2) p.push('hotspot needs at least 2 regions')
+      if (new Set(item.regions).size !== item.regions.length) p.push('hotspot: duplicate regions')
+      for (const id of item.regions) if (!map.regions.some((r) => r.id === id)) p.push(`hotspot: unknown region ${id}`)
+      if (!(item.correct >= 0 && item.correct < item.regions.length)) p.push('hotspot.correct out of range')
+      break
+    }
   }
   return p
 }

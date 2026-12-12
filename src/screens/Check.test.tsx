@@ -29,20 +29,22 @@ describe('Check screen', () => {
     useAppStore.setState({ profile })
   })
 
-  it('topic check: shows the topic items, grades instantly and records one event with the mean score', async () => {
+  it('topic check: 5 items drawn from the topic, graded instantly, one event with the mean score', async () => {
     const topicId = 'hist10-m1-t3'
-    const expected = itemsForSubject('history').filter((i) => i.topicId === topicId && i.status === 'approved')
+    const bank = itemsForSubject('history').filter((i) => i.topicId === topicId && i.status === 'approved')
+    expect(bank.length).toBeGreaterThan(5)
     renderAt(`/check?topic=${topicId}`)
-    expect(screen.getAllByRole('group')).toHaveLength(Math.min(5, expected.length))
-    // Answer the short item ("рис") correctly, leave the rest blank.
-    fireEvent.change(screen.getByRole('textbox', { name: t('check.answer') }), { target: { value: 'Рис' } })
+    expect(screen.getAllByRole('group')).toHaveLength(5)
+    // Answer the short "rice" item if it was drawn; everything else stays blank.
+    const short = screen.queryByRole('textbox', { name: t('check.answer') })
+    if (short) fireEvent.change(short, { target: { value: 'Рис' } })
     fireEvent.click(screen.getByRole('button', { name: t('check.submit') }))
     await waitFor(() => expect(recordLearningEvent).toHaveBeenCalledTimes(1))
     const ev = recordLearningEvent.mock.calls[0]![0]
-    expect(ev).toMatchObject({ topicId, activityType: 'check', exerciseType: 'topic-check', result: 'partial' })
-    expect(ev.score).toBeCloseTo(1 / expected.length)
-    expect(await screen.findByText(t('check.score', { score: 1, max: expected.length, pct: Math.round(100 / expected.length) }))).toBeInTheDocument()
-    expect(screen.getAllByText(/учебник, с\. 18/).length).toBe(expected.length)
+    expect(ev).toMatchObject({ topicId, activityType: 'check', exerciseType: 'topic-check', result: short ? 'partial' : 'incorrect' })
+    expect(ev.score).toBeCloseTo(short ? 1 / 5 : 0)
+    expect(await screen.findByText(t('check.score', { score: short ? 1 : 0, max: 5, pct: short ? 20 : 0 }))).toBeInTheDocument()
+    expect(screen.getAllByText(/учебник, с\. 18/).length).toBe(5)
   })
 
   it('module check: at most 2 items per topic, one event per topic', async () => {

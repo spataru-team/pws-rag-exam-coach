@@ -5,7 +5,7 @@ import type { Difficulty } from './subject'
  * Quick, automatically graded items for topic and module checks. No language model is
  * involved in grading: these are the fast, free part of the check (docs: plan decision 5).
  */
-export type QuickItemType = 'mcq' | 'multi' | 'match' | 'order' | 'cloze' | 'short'
+export type QuickItemType = 'mcq' | 'multi' | 'match' | 'order' | 'cloze' | 'short' | 'hotspot'
 
 interface QuickItemBase {
   id: string
@@ -42,9 +42,15 @@ export interface ClozeItem extends QuickItemBase {
 /** Short typed answer. */
 export interface ShortItem extends QuickItemBase { type: 'short'; accepted: string[]; strictDiacritics?: boolean }
 
-export type QuickItem = McqItem | MultiItem | MatchItem | OrderItem | ClozeItem | ShortItem
+/**
+ * "Show it on the map": `regions` (ids from src/data/maps, map `mapId`) are drawn on the map
+ * and labelled A, B, C… in this order; the student picks one. Names appear only after answering.
+ */
+export interface HotspotItem extends QuickItemBase { type: 'hotspot'; mapId: string; regions: string[]; correct: number }
 
-/** Response shapes, by type: mcq → number; multi/match/order → number[]; cloze → string[]; short → string. */
+export type QuickItem = McqItem | MultiItem | MatchItem | OrderItem | ClozeItem | ShortItem | HotspotItem
+
+/** Response shapes, by type: mcq/hotspot → number; multi/match/order → number[]; cloze → string[]; short → string. */
 export type QuickResponse = number | number[] | string | string[] | undefined
 
 export interface QuickResult {

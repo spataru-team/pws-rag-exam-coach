@@ -341,6 +341,9 @@
     "blank": "Spațiul {{n}}",
     "answer": "Răspuns",
     "checkTopic": "Verifică",
-    "checkModule": "Evaluarea unității"
+    "checkModule": "Evaluarea unității",
+    "mapChoice": "Alege zona pe hartă",
+    "region": "Zona {{letter}}",
+    "mapMissing": "Harta nu a fost găsită."
   }
 }

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test'
-import { itemBank } from '../src/data/items'
-import type { QuickItem } from '../src/types'
+import { itemBank, localizeItem } from '../src/data/items'
+import type { InterfaceLanguage, QuickItem } from '../src/types'
 
 /** The item behind a rendered card (QuickItemView puts data-item-id on its fieldset). */
 export function itemOf(id: string | null): QuickItem {
@@ -26,7 +26,12 @@ export function mathKey(item: QuickItem): string {
 /** The option label for an option text; a "$…$" option is a rendered formula, found by its LaTeX. */
 function optionLabel(card: Locator, text: string): Locator {
   const m = /^\$([^$]+)\$$/.exec(text)
-  if (!m) return card.locator('label').filter({ hasText: text }).first()
+  if (!m) {
+    // Words mixed with formulas ("For odd $n$"): match the words, which differ between options.
+    let label = card.locator('label')
+    for (const w of text.split(/\$[^$]+\$/).map((s) => s.trim()).filter(Boolean)) label = label.filter({ hasText: w })
+    return label.first()
+  }
   const css = m[1]!.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
   return card.locator('label').filter({ has: card.page().locator(`[role="math"][aria-label="${css}"]`) }).first()
 }
@@ -36,7 +41,9 @@ function optionLabel(card: Locator, text: string): Locator {
  * typing. Returns false for types the scenario leaves unanswered (match/order/cloze/hotspot).
  */
 export async function answerCorrectly(card: Locator): Promise<boolean> {
-  const item = itemOf(await card.getAttribute('data-item-id'))
+  // The card is shown in its own language (the English translation when the UI is English).
+  const lang = ((await card.getAttribute('lang')) ?? 'ru') as InterfaceLanguage
+  const item = localizeItem(itemOf(await card.getAttribute('data-item-id')), lang)
   switch (item.type) {
     case 'mcq':
       await optionLabel(card, item.options[item.correct]!).locator('input').check()

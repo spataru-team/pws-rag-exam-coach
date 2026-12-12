@@ -184,7 +184,7 @@ export function Exam() {
               <summary>{t('exam.readingText')}</summary>
               <p
               style={{ whiteSpace: 'pre-wrap' }}
-              lang="ro"
+              lang={paper.lang ?? 'ro'}
               // Anti-cheat: block copying the reading text out of the exam.
               onCopy={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
@@ -211,7 +211,7 @@ export function Exam() {
               <summary>{t('exam.readingText')}</summary>
               <p
               style={{ whiteSpace: 'pre-wrap' }}
-              lang="ro"
+              lang={paper.lang ?? 'ro'}
               // Anti-cheat: block copying the reading text out of the exam.
               onCopy={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
@@ -228,7 +228,7 @@ export function Exam() {
               <label htmlFor={`ans-${item.id}`} className="visually-hidden">{t('exam.yourAnswer')} {item.order}</label>
               <textarea
                 id={`ans-${item.id}`}
-                lang="ro"
+                lang={paper.lang ?? 'ro'}
                 spellCheck
                 value={answers[item.id] ?? ''}
                 onChange={(e) => setAnswers((a) => ({ ...a, [item.id]: e.target.value }))}

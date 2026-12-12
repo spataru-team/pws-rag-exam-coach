@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import type { LearningEvent, QuickItem, QuickResponse, QuickResult, Subject, Topic } from '@/types'
+import type { InterfaceLanguage, LearningEvent, QuickItem, QuickResponse, QuickResult, Subject, Topic } from '@/types'
 import { useAppStore } from '@/app/store'
 import { getSubject } from '@/data/subjectRegistry'
-import { itemsForSubject } from '@/data/items'
+import { itemsForSubject, localizeItem } from '@/data/items'
 import { buildModuleCheck, buildTopicCheck, scoresByTopic } from '@/learning/check'
 import { gradeQuickItem } from '@/learning/quickGrader'
 import { loadMathParser } from '@/learning/math/parse'
@@ -14,16 +14,19 @@ import { QuickItemView } from '@/components/QuickItemView'
 import { localize } from '@/i18n/localize'
 import { newId, nowIso } from '@/app/ids'
 
-/** Draws the items for a topic or module check from the subject's bank (random each call). */
-function pickItems(subject: Subject | undefined, topicId: string | null, moduleId: string | null): QuickItem[] {
+/**
+ * Draws the items for a topic or module check from the subject's bank (random each call), in the
+ * interface language where a translation exists (otherwise in the textbook's language).
+ */
+function pickItems(subject: Subject | undefined, topicId: string | null, moduleId: string | null, lang: InterfaceLanguage): QuickItem[] {
   if (!subject) return []
   const bank = itemsForSubject(subject.id)
+  let picked: QuickItem[] = []
   if (moduleId) {
     const ids = subject.topicTree.filter((tp) => tp.moduleId === moduleId).map((tp) => tp.id)
-    return buildModuleCheck(bank, ids)
-  }
-  if (topicId) return buildTopicCheck(bank, topicId)
-  return []
+    picked = buildModuleCheck(bank, ids)
+  } else if (topicId) picked = buildTopicCheck(bank, topicId)
+  return picked.map((it) => localizeItem(it, lang))
 }
 
 interface Outcome {
@@ -50,7 +53,7 @@ export function Check() {
   const mod = moduleId ? subject?.modules?.find((m) => m.id === moduleId) : undefined
   const topic = topicId ? subject?.topicTree.find((tp) => tp.id === topicId) : undefined
 
-  const [items, setItems] = useState<QuickItem[]>(() => pickItems(subject, topicId, moduleId))
+  const [items, setItems] = useState<QuickItem[]>(() => pickItems(subject, topicId, moduleId, lang))
   const [responses, setResponses] = useState<Record<string, QuickResponse>>({})
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [saving, setSaving] = useState(false)
@@ -105,7 +108,7 @@ export function Check() {
   }
 
   function retry() {
-    setItems(pickItems(subject, topicId, moduleId))
+    setItems(pickItems(subject, topicId, moduleId, lang))
     setResponses({})
     setOutcome(null)
     startRef.current = Date.now()

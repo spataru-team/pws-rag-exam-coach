@@ -289,6 +289,7 @@
     "conservativeForecast": "Reliable forecast",
     "expectedForecast": "Potential forecast",
     "startTestB": "Take independent Test B",
+    "testB": "Test B",
     "testBIntro": "A fresh, unpracticed variant — checks whether the trained skills transfer.",
     "transferConfirmed": "Transfer confirmed",
     "transferNotConfirmed": "Transfer not yet confirmed",

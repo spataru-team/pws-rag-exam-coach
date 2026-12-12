@@ -289,6 +289,7 @@
     "conservativeForecast": "Надёжный прогноз",
     "expectedForecast": "Потенциальный прогноз",
     "startTestB": "Пройти независимый Test B",
+    "testB": "Тест B",
     "testBIntro": "Свежий, ещё не тренированный вариант — проверяет, переносится ли навык.",
     "transferConfirmed": "Перенос подтверждён",
     "transferNotConfirmed": "Перенос пока не подтверждён",

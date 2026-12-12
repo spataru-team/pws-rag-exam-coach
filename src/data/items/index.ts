@@ -1,4 +1,6 @@
-import type { QuickItem, SubjectId } from '@/types'
+import type { InterfaceLanguage, QuickItem, QuickItemTranslation, SubjectId } from '@/types'
+import { history10M1En } from './en/history10-m1'
+import { mathEn } from './en/math'
 import { history10M1Items } from './history/grade10-m1'
 import { history10M1MapItems } from './history/grade10-m1-maps'
 import { history10M2Items } from './history/grade10-m2'
@@ -51,4 +53,44 @@ export function itemsForSubject(subjectId: SubjectId): QuickItem[] {
 /** Approved items only — what students see. */
 export function approvedItemsForTopic(subjectId: SubjectId, topicId: string): QuickItem[] {
   return itemBank.filter((i) => i.subjectId === subjectId && i.topicId === topicId && i.status === 'approved')
+}
+
+/** Item translations by interface language (the English demo: history 10 module 1, math prototype). */
+const translations: Partial<Record<InterfaceLanguage, Record<string, QuickItemTranslation>>> = {
+  en: { ...history10M1En, ...mathEn },
+}
+
+export function itemTranslation(itemId: string, lang: InterfaceLanguage): QuickItemTranslation | undefined {
+  return translations[lang]?.[itemId]
+}
+
+/** Ids of the items translated into `lang`. */
+export function translatedItemIds(lang: InterfaceLanguage): string[] {
+  return Object.keys(translations[lang] ?? {})
+}
+
+/**
+ * The item as the student sees it in interface language `lang`: its translation when one exists
+ * (text and typed-answer keys replaced, `lang` set), otherwise the original in the textbook's language.
+ */
+export function localizeItem(item: QuickItem, lang: InterfaceLanguage): QuickItem {
+  if (item.lang === lang) return item
+  const tr = itemTranslation(item.id, lang)
+  if (!tr) return item
+  const text = { prompt: tr.prompt, explanation: tr.explanation ?? item.explanation, lang }
+  switch (item.type) {
+    case 'mcq':
+    case 'multi':
+      return { ...item, ...text, options: tr.options ?? item.options }
+    case 'match':
+      return { ...item, ...text, left: tr.left ?? item.left, right: tr.right ?? item.right }
+    case 'order':
+      return { ...item, ...text, items: tr.items ?? item.items }
+    case 'cloze':
+      return { ...item, ...text, text: tr.text ?? item.text, blanks: tr.blanks ?? item.blanks }
+    case 'short':
+      return { ...item, ...text, accepted: tr.accepted ?? item.accepted }
+    default:
+      return { ...item, ...text }
+  }
 }

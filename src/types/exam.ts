@@ -71,6 +71,8 @@ export interface ExamPaper {
   profile?: CurriculumProfile
   /** Title in the paper's own language (the language its items are written in). */
   title: string
+  /** Language the paper's texts and answers are written in (default 'ro'); sets `lang` on them. */
+  lang?: 'ro' | 'ru' | 'en'
   /** The title in interface languages, for screens shown in another language (see paperTitle). */
   titleI18n?: Partial<Record<InterfaceLanguage, string>>
   /** 'official' (default) = a real past paper (ANCE); 'model' = written for the app in an

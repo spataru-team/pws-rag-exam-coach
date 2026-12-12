@@ -289,7 +289,7 @@ export function Rescue() {
           <p>{t('rescue.expectedForecast')}: {Math.round(forecast.expectedForecast)}</p>
           {testBScore ? (
             <p>
-              Test B ({paperTitle(testBPaper, lang)}): {testBScore.awarded} / {testBScore.max} —{' '}
+              {t('rescue.testB')} ({paperTitle(testBPaper, lang)}): {testBScore.awarded} / {testBScore.max} —{' '}
               <strong>
                 {testBScore.awarded / testBScore.max >= officialScore / paper.totalPoints
                   ? t('rescue.transferConfirmed')
@@ -349,7 +349,7 @@ export function Rescue() {
       {phase === 'testB-done' && testBScore && (
         <section className="card">
           <p>
-            Test B: {testBScore.awarded} / {testBScore.max}
+            {t('rescue.testB')}: {testBScore.awarded} / {testBScore.max}
           </p>
           <p>
             <strong>

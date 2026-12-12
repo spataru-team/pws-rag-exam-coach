@@ -86,6 +86,29 @@ export interface MathDiagnosis {
   value?: string
 }
 
+/**
+ * A translation of an item's text into another interface language (for the English demo:
+ * the jury sees the items in English). Only text is translated: keys, order, pairs, regions
+ * and math answers stay those of the original. Arrays must have the original's length.
+ * `accepted` / `blanks` replace the accepted answers (the student now types in that language).
+ */
+export interface QuickItemTranslation {
+  prompt: string
+  explanation?: string
+  /** mcq, multi */
+  options?: string[]
+  /** match */
+  left?: string[]
+  right?: string[]
+  /** order */
+  items?: string[]
+  /** cloze */
+  text?: string
+  blanks?: { accepted: string[] }[]
+  /** short */
+  accepted?: string[]
+}
+
 export type QuickItem = McqItem | MultiItem | MatchItem | OrderItem | ClozeItem | ShortItem | HotspotItem | MathItem | MathStepsItem
 
 /** Response shapes, by type: mcq/hotspot → number; multi/match/order → number[]; cloze/mathSteps → string[]; short/math → string (LaTeX for math). */

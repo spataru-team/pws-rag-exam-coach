@@ -59,6 +59,7 @@ export const history10Module1: ExamPaper = {
   grade: 10,
   source: 'model',
   moduleId: 'hist10-m1',
+  lang: 'ru',
   title: 'Модульная работа, 10 кл. — раздел I «Древние цивилизации»',
   timeLimitMin: 45,
   totalPoints: 30,
@@ -108,6 +109,7 @@ export const history10Module2: ExamPaper = {
   grade: 10,
   source: 'model',
   moduleId: 'hist10-m2',
+  lang: 'ru',
   title: 'Модульная работа, 10 кл. — раздел II «Формы политико-государственной организации Античности»',
   timeLimitMin: 45,
   totalPoints: 30,
@@ -157,6 +159,7 @@ const NAMES_HINT = 'Запиши ответы через запятую в по�
 function paper(m: number, roman: string, title: string, items: ExamItem[]): ExamPaper {
   return {
     id: `hist10-m${m}-mw`, subjectId: 'history', year: 2026, grade: 10, source: 'model', moduleId: `hist10-m${m}`,
+    lang: 'ru',
     title: `Модульная работа, 10 кл. — раздел ${roman} «${title}»`, timeLimitMin: 45, totalPoints: 30, items,
   }
 }

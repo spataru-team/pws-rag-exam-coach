@@ -81,6 +81,29 @@ async function loadGeneratedChunks(subjectId: string, corpusDir = CORPUS_OUT_DIR
   return drafts
 }
 
+/**
+ * Chunk ids must be unique within a subject: the app stores chunks by id (IndexedDB key),
+ * the embedding cache is keyed by id, and golden sets cite ids. Two books of one subject and
+ * grade ingested without distinct ids (e.g. English A2 and B1 for grade 10, both numbered
+ * `english-10-en-001…`) would silently overwrite each other on the student's device.
+ * Throws with the colliding ids; fix by re-ingesting one book with `--id-tag`.
+ */
+export function assertUniqueChunkIds(subjectId: string, drafts: Pick<ChunkDraft, 'id'>[]): void {
+  const seen = new Set<string>()
+  const dups = new Set<string>()
+  for (const d of drafts) {
+    if (seen.has(d.id)) dups.add(d.id)
+    seen.add(d.id)
+  }
+  if (dups.size > 0) {
+    const sample = [...dups].slice(0, 5).join(', ')
+    throw new Error(
+      `[seed] ${subjectId}: ${dups.size} duplicate chunk id(s), e.g. ${sample}. ` +
+        'Two corpus files number their chunks the same way; give one book its own --id-tag in ingest-pdf.',
+    )
+  }
+}
+
 /** Cloud backends (Workers AI in particular) occasionally drop a connection or
  * time out under the sustained load of a multi-thousand-chunk run — retrying
  * the single failed request is far cheaper than losing an hour-long subject
@@ -278,6 +301,8 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
         console.log(`[seed] ${subject.id}: no real corpus — using ${demo.length} SYNTHETIC demo chunks`)
       }
     }
+
+    assertUniqueChunkIds(subject.id, drafts)
 
     if (generated.length > 0) {
       console.log(`[seed] ${subject.id}: ${authored.length} authored + ${generated.length} generated (corpus/out/)`)

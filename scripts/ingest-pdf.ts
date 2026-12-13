@@ -40,6 +40,8 @@
  * stored on every chunk. --last-page P (printed) ends the last lesson there; later pages
  * (glossary, projects, answers) stay unmapped (`<subject>-<grade>-general`). Chunks record their own printed pageFrom/pageTo, not the section's.
  * Omit --max-chunks to keep the whole book (packs are split per grade, see seed-packs.ts).
+ * --id-tag a2 puts a tag into chunk ids when a second book of the same subject and grade is
+ * ingested (seed-packs refuses duplicate ids: the app stores chunks by id).
  */
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
@@ -67,6 +69,8 @@ interface Args {
   curriculum: boolean
   lastPage?: number
   bookId?: string
+  /** Inserted into chunk ids (`<subject>-<grade>-<lang>-<tag>-NNN`) when a second book of the same subject and grade shares the corpus, e.g. `a2`. */
+  idTag?: string
 }
 
 function parseArgs(): Args {
@@ -102,6 +106,7 @@ function parseArgs(): Args {
     curriculum: a.includes('--curriculum'),
     ...(get('--last-page') ? { lastPage: Number(get('--last-page')) } : {}),
     ...(get('--book-id') ? { bookId: get('--book-id') } : {}),
+    ...(get('--id-tag') ? { idTag: get('--id-tag') } : {}),
   }
 }
 
@@ -408,7 +413,7 @@ async function main(): Promise<void> {
       n++
       const header = `[${args.subject} · класс ${args.grade}${section.heading ? ' · ' + section.heading : ''}]\n`
       drafts.push({
-        id: `${args.subject}-${args.grade}-${args.lang}-${String(n).padStart(3, '0')}`,
+        id: `${args.subject}-${args.grade}-${args.lang}-${args.idTag ? args.idTag + '-' : ''}${String(n).padStart(3, '0')}`,
         subjectId: args.subject,
         topicId,
         language: args.lang,

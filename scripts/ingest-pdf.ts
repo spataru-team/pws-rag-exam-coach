@@ -45,6 +45,9 @@
  * --single-column turns off two-column detection for a book that has none: on math pages every
  * formula piece is its own text item, the detector took them for a second column and cut each
  * line in two (grade 10/12 math, 2026-12-14).
+ * --column-blocks reads a page by blocks of rows (see `columnBlocks`): for math books, where theory
+ * runs across the page and exercises sit in two columns below it (2026-12-15; replaces
+ * --single-column for them).
  */
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
@@ -74,8 +77,8 @@ interface Args {
   bookId?: string
   /** Inserted into chunk ids (`<subject>-<grade>-<lang>-<tag>-NNN`) when a second book of the same subject and grade shares the corpus, e.g. `a2`. */
   idTag?: string
-  /** Never split pages into two columns (see --single-column). */
-  singleColumn: boolean
+  /** How a page is cut into columns: see `pageColumns` and --single-column / --column-blocks. */
+  layout: ColumnLayout
 }
 
 function parseArgs(): Args {
@@ -112,7 +115,7 @@ function parseArgs(): Args {
     ...(get('--last-page') ? { lastPage: Number(get('--last-page')) } : {}),
     ...(get('--book-id') ? { bookId: get('--book-id') } : {}),
     ...(get('--id-tag') ? { idTag: get('--id-tag') } : {}),
-    singleColumn: a.includes('--single-column'),
+    layout: a.includes('--column-blocks') ? 'blocks' : a.includes('--single-column') ? 'single' : 'halves',
   }
 }
 
@@ -139,9 +142,89 @@ export function splitColumns(items: TextItem[], pageWidth: number): TextItem[][]
   return [text.filter((it) => !rightSet.has(it)), right]
 }
 
-/** Columns of one page: the whole page for a --single-column book, else `splitColumns`. */
-export function pageColumns(items: TextItem[], pageWidth: number, singleColumn: boolean): TextItem[][] {
-  return singleColumn ? [items] : splitColumns(items, pageWidth)
+/**
+ * Column layouts: `halves` (default) — `splitColumns`, the whole page either one column or two
+ * at the middle; `single` — never split (--single-column); `blocks` — `columnBlocks` (--column-blocks).
+ */
+export type ColumnLayout = 'halves' | 'single' | 'blocks'
+
+/** Columns of one page in reading order, each read top to bottom by `reconstructLines`. */
+export function pageColumns(items: TextItem[], pageWidth: number, layout: ColumnLayout): TextItem[][] {
+  if (layout === 'single') return [items]
+  if (layout === 'blocks') return columnBlocks(items, pageWidth)
+  return splitColumns(items, pageWidth)
+}
+
+const itemX = (it: TextItem) => it.transform[4] as number
+
+/**
+ * Math textbooks mix layouts on one page: theory across the page, then exercises in two columns,
+ * and a formula line arrives as many small items whose gaps fool `splitColumns`. So the page is
+ * read by blocks of rows instead (top to bottom). Consecutive rows that leave a common vertical
+ * gap (gutter) in the middle 30–70% of the page form a block; a row that crosses every such gap
+ * (a full-width line) ends it. A block of 6+ rows with text on both sides of the gap (3+ and
+ * 30%+ of its rows on each side) is read left column first, then right; any other
+ * block keeps its rows whole. Measured on 7 math books by how many end-of-line hyphenations join
+ * into a word that occurs elsewhere in the book (2026-12-15): 0.55–0.75 vs 0.30–0.54 for
+ * `single` and 0.02–0.50 for `halves`.
+ */
+export function columnBlocks(items: TextItem[], pageWidth: number): TextItem[][] {
+  const text = items.filter((it) => it.str.trim())
+  const byY = new Map<number, TextItem[]>()
+  for (const it of text) {
+    const y = Math.round((it.transform[5] as number) / 2) * 2 // same bucketing as reconstructLines
+    const row = byY.get(y) ?? []
+    row.push(it)
+    byY.set(y, row)
+  }
+  const rows = [...byY.entries()].sort((a, b) => b[0] - a[0]).map(([, r]) => r)
+  if (rows.length < 6) return [text]
+  const lo = Math.floor(pageWidth * 0.3)
+  const hi = Math.ceil(pageWidth * 0.7)
+  const PAD = 2
+  const freeXs = (row: TextItem[]) => {
+    const free: boolean[] = []
+    for (let x = lo; x <= hi; x++) free.push(!row.some((it) => itemX(it) - PAD < x && itemX(it) + it.width + PAD > x))
+    return free
+  }
+  const hasLeft = (row: TextItem[], x: number) => row.some((it) => itemX(it) + it.width < x)
+  const hasRight = (row: TextItem[], x: number) => row.some((it) => itemX(it) > x)
+
+  const out: TextItem[][] = []
+  let block: TextItem[][] = []
+  let gap: boolean[] = []
+  const flush = () => {
+    if (block.length === 0) return
+    // the gap position that leaves the most rows on its weaker side (rows of the two columns
+    // need not share a baseline)
+    let gx = -1
+    let best = 0
+    for (let i = 0; i < gap.length; i++) {
+      if (!gap[i]) continue
+      const x = lo + i
+      const side = Math.min(block.filter((r) => hasLeft(r, x)).length, block.filter((r) => hasRight(r, x)).length)
+      if (side > best) [best, gx] = [side, x]
+    }
+    const twoColumns = gx >= 0 && block.length >= 6 && best >= 3 && best >= block.length * 0.3
+    const all = block.flat()
+    if (twoColumns) out.push(all.filter((it) => itemX(it) < gx), all.filter((it) => itemX(it) >= gx))
+    else out.push(all)
+    block = []
+  }
+  for (const row of rows) {
+    const free = freeXs(row)
+    const shared = gap.map((v, i) => v && free[i]!)
+    if (block.length > 0 && shared.some(Boolean)) {
+      block.push(row)
+      gap = shared
+      continue
+    }
+    flush()
+    block = [row]
+    gap = free
+  }
+  flush()
+  return out
 }
 
 /** Groups glyph items into visual lines (by y) then reading order (by x) — raw
@@ -167,7 +250,7 @@ export function reconstructLines(items: TextItem[]): string[] {
   )
 }
 
-async function extractPages(path: string, skipPages: number, singleColumn = false): Promise<PageLines[]> {
+async function extractPages(path: string, skipPages: number, layout: ColumnLayout = 'halves'): Promise<PageLines[]> {
   const data = new Uint8Array(await readFile(path))
   const doc = await getDocument({ data, useSystemFonts: true }).promise
   const pages: PageLines[] = []
@@ -175,7 +258,7 @@ async function extractPages(path: string, skipPages: number, singleColumn = fals
     const page = await doc.getPage(p)
     const content = await page.getTextContent()
     const width = page.getViewport({ scale: 1 }).width
-    const lines = pageColumns(content.items as TextItem[], width, singleColumn)
+    const lines = pageColumns(content.items as TextItem[], width, layout)
       .flatMap((column) => reconstructLines(column))
       .filter(Boolean)
     pages.push({ page: p, lines })
@@ -388,7 +471,7 @@ function slugify(s: string): string {
 async function main(): Promise<void> {
   const args = parseArgs()
   console.log(`[ingest-pdf] reading ${args.input}`)
-  const rawPages = await extractPages(args.input, args.skipPages, args.singleColumn)
+  const rawPages = await extractPages(args.input, args.skipPages, args.layout)
   console.log(`[ingest-pdf] extracted ${rawPages.length} pages`)
 
   const pages = stripRunningHeaders(rawPages)

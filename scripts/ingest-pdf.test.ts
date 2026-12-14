@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
-import { appendLine, pageColumns, reconstructLines, splitColumns } from './ingest-pdf'
+import { appendLine, columnBlocks, pageColumns, reconstructLines, splitColumns } from './ingest-pdf'
 
 const item = (str: string, x: number, y: number, width = 200) =>
   ({ str, transform: [1, 0, 0, 1, x, y], width }) as unknown as TextItem
@@ -34,9 +34,45 @@ describe('--single-column (math books)', () => {
     expect(splitColumns(mathPage(), 600)).toHaveLength(2)
   })
   it('with the flag the page stays whole and lines stay whole', () => {
-    const cols = pageColumns(mathPage(), 600, true)
+    const cols = pageColumns(mathPage(), 600, 'single')
     expect(cols).toHaveLength(1)
     expect(reconstructLines(cols[0]!)[0]).toBe('t0.0 t0.1 t0.2 t0.3 t0.4 t0.5 t0.6 t0.7 t0.8 t0.9')
+  })
+})
+
+describe('--column-blocks (math books with mixed layout)', () => {
+  const read = (items: TextItem[]) => pageColumns(items, 600, 'blocks').flatMap((c) => reconstructLines(c))
+
+  it('reads full-width theory in place and a two-column exercise block column by column', () => {
+    const items: TextItem[] = []
+    for (let i = 0; i < 3; i++) items.push(item(`theory ${i}`, 50, 800 - i * 20, 480))
+    // right column baselines sit 2pt lower: rows rarely line up exactly in real books
+    for (let i = 0; i < 8; i++) items.push(item(`L${i}`, 50, 700 - i * 20, 220), item(`R${i}`, 320, 698 - i * 20, 220))
+    items.push(item('closing line', 50, 500, 480))
+    expect(read(items)).toEqual([
+      'theory 0', 'theory 1', 'theory 2',
+      'L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7',
+      'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7',
+      'closing line',
+    ])
+  })
+
+  it('keeps formula lines whole when their gaps do not line up', () => {
+    // each line is many small items, the gaps fall at different places from line to line
+    const items = Array.from({ length: 10 }, (_, i) =>
+      Array.from({ length: 8 }, (_, k) => item(`f${i}.${k}`, 50 + k * 60 + (i % 3) * 17, 800 - i * 20, 52)),
+    ).flat()
+    const lines = read(items)
+    expect(lines).toHaveLength(10)
+    expect(lines[0]).toBe('f0.0 f0.1 f0.2 f0.3 f0.4 f0.5 f0.6 f0.7')
+  })
+
+  it('does not split a short block (under 6 rows)', () => {
+    const items: TextItem[] = []
+    for (let i = 0; i < 4; i++) items.push(item(`a${i}`, 50, 800 - i * 20, 200), item(`b${i}`, 320, 800 - i * 20, 200))
+    for (let i = 0; i < 3; i++) items.push(item(`wide ${i}`, 50, 600 - i * 20, 480))
+    expect(columnBlocks(items, 600)[0]).toHaveLength(8) // the 4 rows stay one block
+    expect(read(items).slice(0, 2)).toEqual(['a0 b0', 'a1 b1'])
   })
 })
 

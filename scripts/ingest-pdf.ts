@@ -42,6 +42,9 @@
  * Omit --max-chunks to keep the whole book (packs are split per grade, see seed-packs.ts).
  * --id-tag a2 puts a tag into chunk ids when a second book of the same subject and grade is
  * ingested (seed-packs refuses duplicate ids: the app stores chunks by id).
+ * --single-column turns off two-column detection for a book that has none: on math pages every
+ * formula piece is its own text item, the detector took them for a second column and cut each
+ * line in two (grade 10/12 math, 2026-12-14).
  */
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
@@ -71,6 +74,8 @@ interface Args {
   bookId?: string
   /** Inserted into chunk ids (`<subject>-<grade>-<lang>-<tag>-NNN`) when a second book of the same subject and grade shares the corpus, e.g. `a2`. */
   idTag?: string
+  /** Never split pages into two columns (see --single-column). */
+  singleColumn: boolean
 }
 
 function parseArgs(): Args {
@@ -107,6 +112,7 @@ function parseArgs(): Args {
     ...(get('--last-page') ? { lastPage: Number(get('--last-page')) } : {}),
     ...(get('--book-id') ? { bookId: get('--book-id') } : {}),
     ...(get('--id-tag') ? { idTag: get('--id-tag') } : {}),
+    singleColumn: a.includes('--single-column'),
   }
 }
 
@@ -133,6 +139,11 @@ export function splitColumns(items: TextItem[], pageWidth: number): TextItem[][]
   return [text.filter((it) => !rightSet.has(it)), right]
 }
 
+/** Columns of one page: the whole page for a --single-column book, else `splitColumns`. */
+export function pageColumns(items: TextItem[], pageWidth: number, singleColumn: boolean): TextItem[][] {
+  return singleColumn ? [items] : splitColumns(items, pageWidth)
+}
+
 /** Groups glyph items into visual lines (by y) then reading order (by x) — raw
  * pdfjs text items arrive roughly in content-stream order, not visual order. */
 export function reconstructLines(items: TextItem[]): string[] {
@@ -156,7 +167,7 @@ export function reconstructLines(items: TextItem[]): string[] {
   )
 }
 
-async function extractPages(path: string, skipPages: number): Promise<PageLines[]> {
+async function extractPages(path: string, skipPages: number, singleColumn = false): Promise<PageLines[]> {
   const data = new Uint8Array(await readFile(path))
   const doc = await getDocument({ data, useSystemFonts: true }).promise
   const pages: PageLines[] = []
@@ -164,7 +175,7 @@ async function extractPages(path: string, skipPages: number): Promise<PageLines[
     const page = await doc.getPage(p)
     const content = await page.getTextContent()
     const width = page.getViewport({ scale: 1 }).width
-    const lines = splitColumns(content.items as TextItem[], width)
+    const lines = pageColumns(content.items as TextItem[], width, singleColumn)
       .flatMap((column) => reconstructLines(column))
       .filter(Boolean)
     pages.push({ page: p, lines })
@@ -377,7 +388,7 @@ function slugify(s: string): string {
 async function main(): Promise<void> {
   const args = parseArgs()
   console.log(`[ingest-pdf] reading ${args.input}`)
-  const rawPages = await extractPages(args.input, args.skipPages)
+  const rawPages = await extractPages(args.input, args.skipPages, args.singleColumn)
   console.log(`[ingest-pdf] extracted ${rawPages.length} pages`)
 
   const pages = stripRunningHeaders(rawPages)

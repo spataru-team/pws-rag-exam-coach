@@ -1,10 +1,11 @@
 import type { Chunk, SubjectId } from '@/types'
 import { cosineSimilarity } from './cosine'
 import type { EmbeddingProvider } from './embeddings'
-import { lexicalScores, fuseRRF } from './lexical'
+import { lexicalScores, lexicalScoresByStems, fuseRRF, tokenize } from './lexical'
 import { defaultReranker, type Reranker } from './rerank'
 import { expandQueryForLexical } from './queryExpansion'
-import { isCrossScript } from './queryLanguage'
+import { isCrossScript, detectScript } from './queryLanguage'
+import { translateQueryTerms } from './termGlossary'
 
 export interface ScoredChunk {
   chunk: Chunk
@@ -114,6 +115,15 @@ export interface RetrieveOptions {
    * there and only drags the fusion down — see queryLanguage.ts. Default true.
    */
   languageAwareFusion?: boolean
+  /**
+   * EXPERIMENTAL, default false. For a cross-script question (see
+   * languageAwareFusion), keep the lexical branch but feed it the question's
+   * terms translated through the ru→ro/en term glossary (termGlossary.ts) plus
+   * any Latin words the question already has. Measured 2026-12-14 on a
+   * pre-registered held-out set of 40 Russian questions (bge-m3): 32/40 found in
+   * the top 5 against 35/40 without it, so it stays off.
+   */
+  termGlossary?: boolean
 }
 
 // Tuned via `npm run eval:sweep` (see eval/sweep.ts). Hybrid + reranker keep
@@ -165,10 +175,12 @@ export function rankHybrid(
   candidates: Chunk[],
   topK = DEFAULT_TOP_K,
   minSimilarity = DEFAULT_MIN_SIMILARITY,
+  /** Precomputed lexical scores (one per candidate); default BM25 on queryText. */
+  lexicalOverride?: number[],
 ): RankResult {
   if (candidates.length === 0) return { results: [], insufficient: true }
 
-  const lex = lexicalScores(queryText, candidates.map((c) => c.text))
+  const lex = lexicalOverride ?? lexicalScores(queryText, candidates.map((c) => c.text))
   const scoredAll = candidates.map((chunk, i) => ({
     chunk,
     similarity: cosineSimilarity(queryVec, chunk.embedding),
@@ -206,6 +218,23 @@ export function rankHybrid(
 }
 
 /**
+ * Lexical stems for a cross-script question: glossary translations into the
+ * book's language plus the Latin-script words the question already contains
+ * (`bun`, `Perfect Gerund`). Only for a Cyrillic question to a Latin-script book.
+ */
+function crossScriptStems(queryText: string, candidates: Chunk[]): string[] {
+  if (detectScript(queryText) !== 'cyrl') return []
+  const ro = candidates.filter((c) => c.language === 'ro').length
+  const en = candidates.filter((c) => c.language === 'en').length
+  const target = ro >= en ? 'ro' : 'en'
+  const latin = queryText
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2 && detectScript(w) === 'latn')
+    .flatMap((w) => tokenize(w))
+  return [...new Set([...translateQueryTerms(queryText, target), ...latin])]
+}
+
+/**
  * Default ranking pipeline: hybrid first stage (wider pool) → reranker → top-K.
  * Controlled by RetrieveOptions; both default to on.
  */
@@ -229,12 +258,19 @@ async function rankCandidates(
     ? expandQueryForLexical(queryText, options.queryExpansionGlossary)
     : queryText
 
-  const useLexical =
-    hybrid && !((options.languageAwareFusion ?? true) && isCrossScript(queryText, candidates))
+  const crossScript =
+    hybrid && (options.languageAwareFusion ?? true) && isCrossScript(queryText, candidates)
+  const stems = crossScript && (options.termGlossary ?? false) ? crossScriptStems(queryText, candidates) : []
 
-  const ranked = useLexical
-    ? rankHybrid(queryVec, lexicalQueryText, candidates, firstStageK, minSim)
-    : rankBySimilarity(queryVec, candidates, firstStageK, minSim)
+  let ranked: RankResult
+  if (!hybrid || (crossScript && stems.length === 0)) {
+    ranked = rankBySimilarity(queryVec, candidates, firstStageK, minSim)
+  } else if (crossScript) {
+    const lex = lexicalScoresByStems(stems, candidates.map((c) => c.text))
+    ranked = rankHybrid(queryVec, queryText, candidates, firstStageK, minSim, lex)
+  } else {
+    ranked = rankHybrid(queryVec, lexicalQueryText, candidates, firstStageK, minSim)
+  }
 
   let results = ranked.results
   if (useRerank) {

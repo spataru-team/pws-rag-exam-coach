@@ -75,6 +75,8 @@ export interface EvalConfig {
   rerank: boolean
   /** See RetrieveOptions.languageAwareFusion. Default true (what the app runs). */
   languageAwareFusion?: boolean
+  /** See RetrieveOptions.termGlossary. Default false (experimental). */
+  termGlossary?: boolean
 }
 
 export interface ItemResult {
@@ -207,6 +209,7 @@ export async function runEvalHarness(
         hybrid: config.hybrid,
         rerank: config.rerank,
         languageAwareFusion: config.languageAwareFusion,
+        termGlossary: config.termGlossary,
       })
       const ids = r.results.map((x) => x.chunk.id)
       const refusal = item.expectInsufficient === true

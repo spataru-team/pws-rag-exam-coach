@@ -317,3 +317,24 @@ describe('lexical branch hygiene (measured 2026-12-14, lyceum golden set)', () =
     expect(blind.results[0]!.chunk.id).toBe('lexical')
   })
 })
+
+describe('termGlossary option (experimental, off by default)', () => {
+  const c = (id: string, text: string, embedding: number[]): Chunk => ({
+    id, subjectId: 'romanian', topicId: 't', language: 'ro', text, source: 'test', gradeLevel: 10, embedding,
+  })
+  const embedder = { modelId: 'fixed', dim: 2, embed: () => Promise.resolve([1, 0]) } as unknown as EmbeddingProvider
+  const source = new InMemoryChunkSource([
+    c('term', 'Adverbul. Tipuri de adverbe.', [0.6, 0.8]),
+    c('semantic', 'Text despre parc.', [0.8, 0.6]),
+  ])
+  const opts = { subjectId: 'romanian', topK: 2, minSimilarity: 0, rerank: false } as const
+
+  it('is off by default: a cross-script question ranks by meaning only', async () => {
+    const r = await retrieveRelevantChunks('Что такое наречие?', embedder, source, opts)
+    expect(r.results[0]!.chunk.id).toBe('semantic')
+  })
+  it('when on, translated terms feed the lexical branch', async () => {
+    const r = await retrieveRelevantChunks('Что такое наречие?', embedder, source, { ...opts, termGlossary: true })
+    expect(r.results[0]!.chunk.id).toBe('term')
+  })
+})

@@ -81,3 +81,41 @@ export function fuseRRF(rankings: string[][], k = 60): Map<string, number> {
 function unique<T>(arr: T[]): T[] {
   return [...new Set(arr)]
 }
+
+/**
+ * Does a document token match a glossary stem? Stems of 5+ letters match by
+ * prefix (`adjectiv` → adjectivul, adjectivele). Shorter stems would match far
+ * too much by prefix (`art` → articol), so they only take up to 3 more letters
+ * (`art` → arta, artei; `caz` → cazul).
+ */
+export function stemMatches(token: string, stem: string): boolean {
+  if (!token.startsWith(stem)) return false
+  return stem.length >= 5 || token.length <= stem.length + 3
+}
+
+/**
+ * BM25-lite over glossary STEMS instead of exact query tokens (see
+ * termGlossary.ts): term frequency counts document tokens that `stemMatches`.
+ */
+export function lexicalScoresByStems(stems: string[], docTexts: string[]): number[] {
+  const terms = unique(stems)
+  const docs = docTexts.map(tokenize)
+  const n = docs.length
+  if (n === 0 || terms.length === 0) return new Array<number>(n).fill(0)
+  const avgdl = docs.reduce((s, d) => s + d.length, 0) / n || 1
+  const tfs = docs.map((doc) => terms.map((t) => doc.filter((tok) => stemMatches(tok, t)).length))
+  const idf = terms.map((_, j) => {
+    const d = tfs.filter((tf) => tf[j]! > 0).length
+    return Math.log(1 + (n - d + 0.5) / (d + 0.5))
+  })
+  return tfs.map((tf, i) => {
+    const len = docs[i]!.length || 1
+    let score = 0
+    tf.forEach((f, j) => {
+      if (f === 0) return
+      const denom = f + BM25_K1 * (1 - BM25_B + (BM25_B * len) / avgdl)
+      score += idf[j]! * ((f * (BM25_K1 + 1)) / denom)
+    })
+    return score
+  })
+}

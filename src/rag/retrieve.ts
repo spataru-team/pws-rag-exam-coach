@@ -4,6 +4,7 @@ import type { EmbeddingProvider } from './embeddings'
 import { lexicalScores, fuseRRF } from './lexical'
 import { defaultReranker, type Reranker } from './rerank'
 import { expandQueryForLexical } from './queryExpansion'
+import { isCrossScript } from './queryLanguage'
 
 export interface ScoredChunk {
   chunk: Chunk
@@ -107,6 +108,12 @@ export interface RetrieveOptions {
    * down even when the vector branch found the right chunk.
    */
   queryExpansionGlossary?: Map<string, Set<string>>
+  /**
+   * Skip the lexical branch when the query and the corpus are written in
+   * different scripts (ru question → ro/en textbook): BM25 has nothing to match
+   * there and only drags the fusion down — see queryLanguage.ts. Default true.
+   */
+  languageAwareFusion?: boolean
 }
 
 // Tuned via `npm run eval:sweep` (see eval/sweep.ts). Hybrid + reranker keep
@@ -171,7 +178,12 @@ export function rankHybrid(
   const vecRanking = [...scoredAll]
     .sort((a, b) => b.similarity - a.similarity)
     .map((s) => s.chunk.id)
-  const lexRanking = [...scoredAll]
+  // Only chunks that actually share a term with the query get a lexical rank.
+  // Sorting the zero-score rest kept their pack order, and RRF then credited
+  // "comes early in the textbook" as lexical evidence — measured 2026-12-14:
+  // shuffling the chunk order of the same packs moved recall@5 by up to 0.12.
+  const lexRanking = scoredAll
+    .filter((s) => s.lexicalScore > 0)
     .sort((a, b) => b.lexicalScore - a.lexicalScore)
     .map((s) => s.chunk.id)
   const fused = fuseRRF([vecRanking, lexRanking])
@@ -217,7 +229,10 @@ async function rankCandidates(
     ? expandQueryForLexical(queryText, options.queryExpansionGlossary)
     : queryText
 
-  const ranked = hybrid
+  const useLexical =
+    hybrid && !((options.languageAwareFusion ?? true) && isCrossScript(queryText, candidates))
+
+  const ranked = useLexical
     ? rankHybrid(queryVec, lexicalQueryText, candidates, firstStageK, minSim)
     : rankBySimilarity(queryVec, candidates, firstStageK, minSim)
 

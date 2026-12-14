@@ -73,6 +73,8 @@ export interface EvalConfig {
   minSimilarity: number
   hybrid: boolean
   rerank: boolean
+  /** See RetrieveOptions.languageAwareFusion. Default true (what the app runs). */
+  languageAwareFusion?: boolean
 }
 
 export interface ItemResult {
@@ -204,6 +206,7 @@ export async function runEvalHarness(
         queryExpansionGlossary: glossaryFor(item.expectedSubjectId),
         hybrid: config.hybrid,
         rerank: config.rerank,
+        languageAwareFusion: config.languageAwareFusion,
       })
       const ids = r.results.map((x) => x.chunk.id)
       const refusal = item.expectInsufficient === true

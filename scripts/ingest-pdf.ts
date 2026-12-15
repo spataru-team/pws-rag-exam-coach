@@ -47,7 +47,8 @@
  * line in two (grade 10/12 math, 2026-12-14).
  * --column-blocks reads a page by blocks of rows (see `columnBlocks`): for math books, where theory
  * runs across the page and exercises sit in two columns below it (2026-12-15; replaces
- * --single-column for them).
+ * --single-column for them). Also used for the history 10–12 and Romanian 10 books: by the
+ * hyphenation measure 0.67–0.78 vs 0.43–0.64 for the default (2026-12-15).
  */
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'

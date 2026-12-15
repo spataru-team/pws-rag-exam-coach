@@ -83,4 +83,15 @@ describe('hyphenation', () => {
     expect(appendLine('Конец.', 'начало')).toBe('Конец.\nначало')
     expect(appendLine('', 'первая')).toBe('первая')
   })
+
+  it('joins a split word whose hyphen came as a separate text item ("дей -" + "ствий")', () => {
+    expect(appendLine('военных дей -', 'ствий в борьбе')).toBe('военных действий в борьбе')
+    expect(appendLine('identită -', 'ţii naţionale', 'ro')).toBe('identităţii naţionale')
+    expect(appendLine('Москва -', 'Столица')).toBe('Москва -\nСтолица')
+    expect(appendLine('слово - ', 'дальше')).toBe('слово - \nдальше')
+  })
+
+  it('keeps a spaced hyphen in English, where it is a dash ("they have - arena")', () => {
+    expect(appendLine('the job they have -', 'arena', 'en')).toBe('the job they have -\narena')
+  })
 })

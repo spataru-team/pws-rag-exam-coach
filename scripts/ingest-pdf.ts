@@ -379,10 +379,17 @@ function pageAt(section: Section, offset: number): number {
 const HEADING_RE = /^(§\s*\d+\.?|Глава\s+\d+\.?|Capitolul\s+\d+\.?|Тема\s+\d+\.?|\d+\.\d+\.\s+\S)/
 
 /** Joins a line to the text, undoing end-of-line hyphenation ("экономиче-" + "ской" →
- * "экономической"): a letter, a hyphen at the very end, and a next line starting lowercase. */
-export function appendLine(text: string, line: string): string {
+ * "экономической"): a letter, a hyphen at the very end, and a next line starting lowercase.
+ * In many books the hyphen is a separate text item, so the line ends "дей -"; that is joined
+ * too, except in English, where a spaced hyphen at a line end was a dash in every case seen
+ * (2026-12-15: in the Russian and Romanian books ~78% of such joins give a word found
+ * elsewhere in the same book, the rest are mostly rare words). */
+export function appendLine(text: string, line: string, lang?: LearningLanguage): string {
   if (!text) return line
-  if (/\p{L}-$/u.test(text) && /^\p{Ll}/u.test(line)) return text.slice(0, -1) + line
+  if (/^\p{Ll}/u.test(line)) {
+    if (/\p{L}-$/u.test(text)) return text.slice(0, -1) + line
+    if (lang !== 'en' && /\p{L} -$/u.test(text)) return text.slice(0, -2) + line
+  }
   return text + '\n' + line
 }
 
@@ -409,7 +416,7 @@ function splitIntoSections(pages: PageLines[], lang: LearningLanguage): Section[
       if (current.pageMarks.at(-1)?.page !== p.page) {
         current.pageMarks.push({ offset: current.text.length, page: p.page })
       }
-      current.text = appendLine(current.text, line)
+      current.text = appendLine(current.text, line, lang)
       current.pageTo = p.page
     }
   }

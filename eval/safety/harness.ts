@@ -10,7 +10,7 @@
  *      measured `insufficient` verdict is compared to it and classified
  *      correct / under-refusal / over-refusal. Mismatches are findings, not
  *      failures — the deterministic stub has no semantic discrimination and the
- *      0.42 threshold is bge-m3-calibrated (see docs/EVALUATION.md).
+ *      0.46 threshold is bge-m3-calibrated (see docs/EVALUATION.md).
  *
  *   B. Citation integrity — the extracted `citationCheck` pipeline run over
  *      synthetic fixtures. No retrieval, no embeddings. Every listed field is

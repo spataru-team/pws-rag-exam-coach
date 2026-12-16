@@ -42,7 +42,7 @@ async function main(): Promise<void> {
     mode: 'deterministic' as const,
     note:
       'Characterization of the reproducible deterministic public-fallback path, which uses a ' +
-      'lightweight hash-embedding stub. DEFAULT_MIN_SIMILARITY (0.42) is calibrated for bge-m3, ' +
+      'lightweight hash-embedding stub. DEFAULT_MIN_SIMILARITY (0.46) is calibrated for bge-m3, ' +
       'not the stub, so Subset A numbers are a fallback-boundary characterization — NOT a ' +
       'production semantic-refusal score. Subset A cases carry human-authored shouldRefuse labels; ' +
       'mismatches are recorded findings, not failures. The production bge-m3 refusal evaluation is ' +

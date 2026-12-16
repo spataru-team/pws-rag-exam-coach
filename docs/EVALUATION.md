@@ -146,7 +146,7 @@ deterministic payload is stable across runs.
   `correct` / `under-refusal` / `over-refusal` and reported with refusal
   recall / precision / F1 and an over-refusal rate.
 
-  `DEFAULT_MIN_SIMILARITY` (0.42) is calibrated for `bge-m3`, **not** for the
+  `DEFAULT_MIN_SIMILARITY` (0.46) is calibrated for `bge-m3`, **not** for the
   stub, so these numbers **characterize the boundary of the judge-demo fallback
   path — they are not a production semantic-refusal score**. A `shouldRefuse`
   mismatch here is a recorded scope-boundary finding, not a failure. Production

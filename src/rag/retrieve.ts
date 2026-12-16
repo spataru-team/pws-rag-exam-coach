@@ -138,9 +138,14 @@ export const DEFAULT_TOP_K = 5
 // top similarity topped out at 0.395, while every genuine on-topic item started at
 // 0.441 — 0.15 let every off-topic query through with `insufficient=false`, silently
 // disabling the refusal safety net (measured via `npm run eval`, byLang/refusalAcc
-// breakdown). 0.42 sits in that gap with symmetric margin. Re-check with
+// breakdown). 0.42 sat in that gap with symmetric margin. Re-check with
 // `npm run eval:sweep` if the embedding model changes again.
-export const DEFAULT_MIN_SIMILARITY = 0.42
+// Raised to 0.46 on 2026-12-17 for whole-book packs (D27). Off-topic questions there reach
+// 0.32–0.57, so 0.42 flagged only ~55–62% of them. 0.46 was confirmed by a pre-registered
+// test on 80 student-style questions written from topic names (2 flagged, max allowed 4)
+// and 45 fresh off-topic questions (87% flagged, against 62% at 0.42). `insufficient` only
+// adds a warning banner; the answer is still shown.
+export const DEFAULT_MIN_SIMILARITY = 0.46
 // Weight of the lexical (BM25) rank in the hybrid RRF fusion; the vector rank weighs 1.
 export const DEFAULT_LEXICAL_WEIGHT = 1
 

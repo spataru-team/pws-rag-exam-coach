@@ -79,6 +79,8 @@ export interface EvalConfig {
   termGlossary?: boolean
   /** See RetrieveOptions.lexicalWeight. Default: the app's DEFAULT_LEXICAL_WEIGHT. */
   lexicalWeight?: number
+  /** See RetrieveOptions.offTopicGate. Default: the app's (off). */
+  offTopicGate?: boolean
 }
 
 export interface ItemResult {
@@ -92,6 +94,8 @@ export interface ItemResult {
   /** Highest cosine in the returned top-K — the value `insufficient` compares to minSimilarity. */
   maxSimilarity: number
   insufficient: boolean
+  /** True when the off-topic gate (not the threshold) made it insufficient. */
+  offTopic: boolean
   refusal: boolean
   refusalCorrect: boolean | null
 }
@@ -233,6 +237,7 @@ export async function runEvalHarness(
         languageAwareFusion: config.languageAwareFusion,
         termGlossary: config.termGlossary,
         lexicalWeight: config.lexicalWeight,
+        offTopicGate: config.offTopicGate,
       })
       const ids = r.results.map((x) => x.chunk.id)
       const refusal = item.expectInsufficient === true
@@ -246,6 +251,7 @@ export async function runEvalHarness(
         topSimilarity: r.results[0]?.similarity ?? 0,
         maxSimilarity: r.results.reduce((m, x) => Math.max(m, x.similarity), 0),
         insufficient: r.insufficient,
+        offTopic: r.offTopic === true,
         refusal,
         refusalCorrect: refusal ? r.insufficient === true : null,
       })

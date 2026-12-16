@@ -6,6 +6,7 @@ import { defaultReranker, type Reranker } from './rerank'
 import { expandQueryForLexical } from './queryExpansion'
 import { isCrossScript, detectScript } from './queryLanguage'
 import { translateQueryTerms } from './termGlossary'
+import { OFF_TOPIC_GATED_SUBJECTS, offTopicVerdict } from './offTopicGate'
 
 export interface ScoredChunk {
   chunk: Chunk
@@ -53,6 +54,11 @@ export interface RetrievalResult {
    * pure functions leave it undefined.
    */
   synthetic?: boolean
+  /**
+   * True when the off-topic gate (offTopicGate.ts) set `insufficient`: the best
+   * textbook match was decent but the question is closer to an everyday request.
+   */
+  offTopic?: boolean
 }
 
 /**
@@ -126,6 +132,12 @@ export interface RetrieveOptions {
   termGlossary?: boolean
   /** Weight of the lexical rank in hybrid fusion (vector = 1). Default DEFAULT_LEXICAL_WEIGHT. */
   lexicalWeight?: number
+  /**
+   * EXPERIMENTAL everyday-request off-topic gate (offTopicGate.ts). Default:
+   * on only for subjects in OFF_TOPIC_GATED_SUBJECTS, which is empty (D28:
+   * failed its pre-registered held-out check on student vocabulary questions).
+   */
+  offTopicGate?: boolean
 }
 
 // Tuned via `npm run eval:sweep` (see eval/sweep.ts). Hybrid + reranker keep
@@ -300,6 +312,24 @@ async function rankCandidates(
 }
 
 /**
+ * Off-topic gate on top of the similarity threshold (experimental, D28). Only runs
+ * when the result is not already insufficient and the subject is gated.
+ */
+async function gateOffTopic(
+  embedder: EmbeddingProvider,
+  queryVec: number[],
+  ranked: RankResult,
+  options: RetrieveOptions,
+): Promise<RankResult & { offTopic?: boolean }> {
+  const enabled = options.offTopicGate ?? OFF_TOPIC_GATED_SUBJECTS.has(options.subjectId)
+  if (!enabled || ranked.insufficient || ranked.results.length === 0) return ranked
+  const maxCos = ranked.results.reduce((m, r) => Math.max(m, r.similarity), -Infinity)
+  const verdict = await offTopicVerdict(embedder, queryVec, maxCos)
+  if (!verdict?.offTopic) return ranked
+  return { ...ranked, insufficient: true, offTopic: true }
+}
+
+/**
  * retrieveRelevantChunks(query, subjectId, topicId?, topK) — embeds the query,
  * filters candidates by subject (then optional topic), ranks by cosine
  * similarity and returns the top-K. The same EmbeddingProvider that produced
@@ -314,7 +344,12 @@ export async function retrieveRelevantChunks(
 ): Promise<RetrievalResult> {
   const candidates = await source.getChunks(options.subjectId, options.topicId, options.gradeLevel)
   const queryVec = await embedder.embed(query)
-  const { results, insufficient } = await rankCandidates(queryVec, query, candidates, options)
+  const { results, insufficient, offTopic } = await gateOffTopic(
+    embedder,
+    queryVec,
+    await rankCandidates(queryVec, query, candidates, options),
+    options,
+  )
   return {
     query,
     subjectId: options.subjectId,
@@ -322,6 +357,7 @@ export async function retrieveRelevantChunks(
     results,
     insufficient,
     embeddingModelId: embedder.modelId,
+    ...(offTopic ? { offTopic } : {}),
   }
 }
 
@@ -352,7 +388,12 @@ export async function retrieveOrDegrade(
       unavailable: true,
     }
   }
-  const { results, insufficient } = await rankCandidates(queryVec, query, candidates, options)
+  const { results, insufficient, offTopic } = await gateOffTopic(
+    embedder,
+    queryVec,
+    await rankCandidates(queryVec, query, candidates, options),
+    options,
+  )
   return {
     query,
     subjectId: options.subjectId,
@@ -360,5 +401,6 @@ export async function retrieveOrDegrade(
     results,
     insufficient,
     embeddingModelId: embedder.modelId,
+    ...(offTopic ? { offTopic } : {}),
   }
 }

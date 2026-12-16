@@ -18,7 +18,7 @@ import {
 } from '@/rag'
 import { recallAtK, mrr, mean } from '@/stats/metrics'
 import { getTopics } from '@/data/subjectRegistry'
-import type { SubjectPack } from '@/packs/types'
+import { PACK_MANIFEST_FILE, type PackManifest, type SubjectPack } from '@/packs/types'
 import type { Chunk, SubjectId } from '@/types'
 import type { GoldenSet, QueryLang } from './types'
 
@@ -130,15 +130,33 @@ export interface HarnessDirs {
   goldenDir?: string
 }
 
-async function loadPack(subjectId: string, packsDir: string): Promise<SubjectPack | null> {
+async function readJsonOrNull<T>(file: string): Promise<T | null> {
   try {
-    return JSON.parse(
-      await readFile(join(packsDir, `${subjectId}.pack.json`), 'utf8'),
-    ) as SubjectPack
+    return JSON.parse(await readFile(file, 'utf8')) as T
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
     throw err
   }
+}
+
+/**
+ * The all-grades `<subject>.pack.json` when it exists; otherwise every per-grade pack of
+ * the subject listed in `index.json`, merged (seed-packs stops writing the all-grades
+ * file once a subject outgrows the pack size limit).
+ */
+async function loadPack(subjectId: string, packsDir: string): Promise<SubjectPack | null> {
+  const legacy = await readJsonOrNull<SubjectPack>(join(packsDir, `${subjectId}.pack.json`))
+  if (legacy) return legacy
+  const manifest = await readJsonOrNull<PackManifest>(join(packsDir, PACK_MANIFEST_FILE))
+  const entries = (manifest?.packs ?? []).filter((p) => p.subjectId === subjectId)
+  if (entries.length === 0) return null
+  const packs: SubjectPack[] = []
+  for (const e of entries) {
+    const p = await readJsonOrNull<SubjectPack>(join(packsDir, e.file))
+    if (!p) throw new Error(`${PACK_MANIFEST_FILE} lists ${e.file}, but the file is missing`)
+    packs.push(p)
+  }
+  return { ...packs[0]!, chunks: packs.flatMap((p) => p.chunks) }
 }
 
 export async function loadGoldenSets(goldenDir: string = GOLDEN_DIR): Promise<GoldenSet[]> {

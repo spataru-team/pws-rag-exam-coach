@@ -89,3 +89,30 @@ describe('per-grade packs', () => {
     }
   })
 })
+
+describe('all-grades pack over the size limit', () => {
+  it('is not written, and a stale one from an earlier run is removed', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'seed-legacy-'))
+    const corpus = join(dir, 'corpus')
+    const out = join(dir, 'packs')
+    try {
+      await mkdir(corpus)
+      await mkdir(out)
+      await writeFile(join(out, 'history.pack.json'), '{"stale":true}')
+      // Long texts: each grade fits the limit, both together do not.
+      for (const grade of [10, 11]) {
+        const drafts = Array.from({ length: 1900 }, (_, i) => ({
+          id: `history-${grade}-ru-${i}`, subjectId: 'history', topicId: `t${i % 7}`, language: 'ru',
+          text: `Урок ${i} истории ${grade} класса. ` + "слово ".repeat(600), source: 'test', gradeLevel: grade, metadata: { pageFrom: i },
+        }))
+        await writeFile(join(corpus, `history-${grade}-ru.chunks.json`), JSON.stringify(drafts))
+      }
+      const [row] = await seedPacks({ only: ['history'], mode: 'deterministic', outDir: out, corpusDir: corpus })
+      expect(row!.legacyWritten).toBe(false)
+      await expect(readFile(join(out, 'history.pack.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+      expect(row!.grades.map((g) => g.grade)).toEqual(expect.arrayContaining([10, 11]))
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  }, 120_000)
+})

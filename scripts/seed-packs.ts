@@ -30,7 +30,7 @@
  * `npm run seed:demo` (scripts/seed-demo.ts), which calls `seedPacks({
  * includeDemo: true })`. See docs/JUDGE_REPRODUCIBILITY.md.
  */
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -323,6 +323,8 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
     const legacyFile = join(outDir, `${subject.id}.pack.json`)
     const legacyBytes = await writePack(legacyFile, makePack(chunks), false)
     if (legacyBytes === undefined) {
+      // An older all-grades file would otherwise stay behind with stale content.
+      await rm(legacyFile, { force: true })
       console.log(`[seed] ${subject.id}: all-grades pack is over the limit — per-grade packs only`)
     }
 

@@ -124,6 +124,8 @@ export interface RetrieveOptions {
    * the top 5 against 35/40 without it, so it stays off.
    */
   termGlossary?: boolean
+  /** Weight of the lexical rank in hybrid fusion (vector = 1). Default DEFAULT_LEXICAL_WEIGHT. */
+  lexicalWeight?: number
 }
 
 // Tuned via `npm run eval:sweep` (see eval/sweep.ts). Hybrid + reranker keep
@@ -139,6 +141,8 @@ export const DEFAULT_TOP_K = 5
 // breakdown). 0.42 sits in that gap with symmetric margin. Re-check with
 // `npm run eval:sweep` if the embedding model changes again.
 export const DEFAULT_MIN_SIMILARITY = 0.42
+// Weight of the lexical (BM25) rank in the hybrid RRF fusion; the vector rank weighs 1.
+export const DEFAULT_LEXICAL_WEIGHT = 1
 
 interface RankResult {
   results: ScoredChunk[]
@@ -177,6 +181,7 @@ export function rankHybrid(
   minSimilarity = DEFAULT_MIN_SIMILARITY,
   /** Precomputed lexical scores (one per candidate); default BM25 on queryText. */
   lexicalOverride?: number[],
+  lexicalWeight = DEFAULT_LEXICAL_WEIGHT,
 ): RankResult {
   if (candidates.length === 0) return { results: [], insufficient: true }
 
@@ -198,7 +203,7 @@ export function rankHybrid(
     .filter((s) => s.lexicalScore > 0)
     .sort((a, b) => b.lexicalScore - a.lexicalScore)
     .map((s) => s.chunk.id)
-  const fused = fuseRRF([vecRanking, lexRanking])
+  const fused = fuseRRF([vecRanking, lexRanking], 60, [1, lexicalWeight])
 
   const results = scoredAll
     .map((s) => ({ ...s, fusedScore: fused.get(s.chunk.id) ?? 0 }))
@@ -251,6 +256,7 @@ async function rankCandidates(
   const rerankTopN = options.rerankTopN ?? topK * 2
   const firstStageK = useRerank ? Math.max(topK, rerankTopN) : topK
   const reranker = options.reranker ?? defaultReranker
+  const lexicalWeight = options.lexicalWeight ?? DEFAULT_LEXICAL_WEIGHT
   // Expansion only feeds the lexical branch's own BM25 pass below; the
   // reranker (phrase containment / rewritten prompt context) always gets the
   // student's original wording, never the expanded one.
@@ -267,9 +273,9 @@ async function rankCandidates(
     ranked = rankBySimilarity(queryVec, candidates, firstStageK, minSim)
   } else if (crossScript) {
     const lex = lexicalScoresByStems(stems, candidates.map((c) => c.text))
-    ranked = rankHybrid(queryVec, queryText, candidates, firstStageK, minSim, lex)
+    ranked = rankHybrid(queryVec, queryText, candidates, firstStageK, minSim, lex, lexicalWeight)
   } else {
-    ranked = rankHybrid(queryVec, lexicalQueryText, candidates, firstStageK, minSim)
+    ranked = rankHybrid(queryVec, lexicalQueryText, candidates, firstStageK, minSim, undefined, lexicalWeight)
   }
 
   let results = ranked.results

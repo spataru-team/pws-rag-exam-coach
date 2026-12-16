@@ -61,3 +61,16 @@ describe('fuseRRF', () => {
     expect(fused.get('x')!).toBeGreaterThan(fused.get('z')!)
   })
 })
+
+describe('fuseRRF weights', () => {
+  it('scales each ranking by its weight; weight 0 drops a ranking', () => {
+    const rankings = [['a', 'b'], ['b', 'a']]
+    const even = fuseRRF(rankings)
+    expect(even.get('a')).toBeCloseTo(even.get('b')!)
+    const vecHeavy = fuseRRF(rankings, 60, [1, 0.5])
+    expect(vecHeavy.get('a')!).toBeGreaterThan(vecHeavy.get('b')!)
+    const vecOnly = fuseRRF(rankings, 60, [1, 0])
+    expect(vecOnly.get('a')).toBeCloseTo(1 / 61)
+    expect(vecOnly.get('b')).toBeCloseTo(1 / 62)
+  })
+})

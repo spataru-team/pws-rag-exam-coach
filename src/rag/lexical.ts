@@ -66,15 +66,18 @@ export function lexicalScores(queryText: string, docTexts: string[]): number[] {
 /**
  * Reciprocal Rank Fusion. Each ranking is an ordered list of ids (best first).
  * Returns a fused score per id; higher is better. Robust to score scale because
- * it uses ranks, not raw scores.
+ * it uses ranks, not raw scores. `weights[i]` scales ranking i's contribution
+ * (default 1 each).
  */
-export function fuseRRF(rankings: string[][], k = 60): Map<string, number> {
+export function fuseRRF(rankings: string[][], k = 60, weights: number[] = []): Map<string, number> {
   const fused = new Map<string, number>()
-  for (const ranking of rankings) {
+  rankings.forEach((ranking, i) => {
+    const w = weights[i] ?? 1
+    if (w === 0) return
     ranking.forEach((id, rank) => {
-      fused.set(id, (fused.get(id) ?? 0) + 1 / (k + rank + 1))
+      fused.set(id, (fused.get(id) ?? 0) + w / (k + rank + 1))
     })
-  }
+  })
   return fused
 }
 

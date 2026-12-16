@@ -89,6 +89,8 @@ export interface ItemResult {
   recallAt5: number
   reciprocalRank: number
   topSimilarity: number
+  /** Highest cosine in the returned top-K — the value `insufficient` compares to minSimilarity. */
+  maxSimilarity: number
   insufficient: boolean
   refusal: boolean
   refusalCorrect: boolean | null
@@ -242,6 +244,7 @@ export async function runEvalHarness(
         recallAt5: recallAtK(ids, item.expectedChunkIds, 5),
         reciprocalRank: mrr(ids, item.expectedChunkIds),
         topSimilarity: r.results[0]?.similarity ?? 0,
+        maxSimilarity: r.results.reduce((m, x) => Math.max(m, x.similarity), 0),
         insufficient: r.insufficient,
         refusal,
         refusalCorrect: refusal ? r.insufficient === true : null,

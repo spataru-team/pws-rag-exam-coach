@@ -26,6 +26,8 @@ test.describe('math checks', () => {
     await openCheckWith(page, 'math10-m7-t3', 'm10m7-t3-3')
     const card = page.locator('fieldset[data-item-id="m10m7-t3-3"]')
     await expect(card).toBeVisible() // √(x+6) = x, the only worked-solution item of the lesson
+    // MathLive loads lazily: on a slow network a value set before the element is defined is lost.
+    await page.waitForFunction(() => !!customElements.get('math-field'))
     const lines = ['x+6=x^2', 'x^2-x-6=0', 'x=3;x=-2']
     const index = async () => (await page.locator('math-field').evaluateAll((els, c) => els.findIndex((e) => e.closest('fieldset') === document.querySelector(c)), '[data-item-id="m10m7-t3-3"]'))
     for (const [k, line] of lines.entries()) {

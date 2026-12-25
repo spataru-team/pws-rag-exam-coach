@@ -48,7 +48,13 @@ export default defineConfig({
         // same reason: `png` is in globPatterns for the app's own small UI
         // assets, but figures are fetched per-exam/per-topic on demand, not on
         // every install.
-        globIgnores: ['assets/**'],
+        //
+        // Only the PNGs are excluded: Vite puts the app's own JS and CSS in the
+        // same dist/assets folder, so ignoring all of `assets/**` left them out of
+        // the cache and the app opened as a blank page offline (e2e/offline.spec.ts).
+        globIgnores: ['assets/**/*.png'],
+        // The default limit is 2 MiB. The main chunk carries the item bank and grows with it.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/packs/'),

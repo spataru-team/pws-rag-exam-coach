@@ -86,7 +86,14 @@ export function Onboarding() {
   async function finish() {
     setBusy(true)
     try {
-      await subjectDataManager.download(subjectId, grade ?? undefined)
+      // The textbook pack only feeds the AI assistant's search; checks, maps, math and module
+      // tests work without it. A missing or unreachable pack must not trap the student here:
+      // it can be downloaded later in Settings.
+      try {
+        await subjectDataManager.download(subjectId, grade ?? undefined)
+      } catch (err) {
+        console.warn(`Textbook pack for ${subjectId} not downloaded; continuing without it`, err)
+      }
       await completeOnboarding({
         interfaceLanguage: language,
         theme,

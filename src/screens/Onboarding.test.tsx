@@ -129,6 +129,18 @@ describe('Onboarding — 3-step wizard (grade and track)', () => {
     ])
   })
 
+  it('a pack that fails to download does not block onboarding (checks work without it)', async () => {
+    const { subjectDataManager } = await import('@/packs')
+    vi.mocked(subjectDataManager.download).mockRejectedValueOnce(new Error('404 history-9.pack.json'))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<Onboarding />)
+    goToProviderStep()
+    fireEvent.click(screen.getByRole('button', { name: t('onboarding.finish') }))
+    await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1))
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
   it('grade 9 has no track question and can go straight on', () => {
     render(<Onboarding />)
     next()

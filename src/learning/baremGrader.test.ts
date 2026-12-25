@@ -116,3 +116,27 @@ describe('parseBaremResponse', () => {
     expect(r.awarded).toBe(3) // clamped to maxPoints
   })
 })
+
+describe('gradeShortDeterministic — answerSlots (position by position)', () => {
+  const item: ExamItem = {
+    id: 'slots', order: 1, type: 'short', maxPoints: 4, prompt: 'A, B, C, D', baremRule: '',
+    answerSlots: [['месопотамия', 'междуречье'], ['китай'], ['египет'], ['индия']],
+  }
+
+  it('full marks for every position right, any accepted variant, case and spacing ignored', () => {
+    expect(gradeShortDeterministic(item, ' Междуречье ,Китай;  египет\nИндия').awarded).toBe(4)
+  })
+
+  it('a right name in the wrong position earns nothing', () => {
+    expect(gradeShortDeterministic(item, 'китай, месопотамия, египет, индия').awarded).toBe(2)
+  })
+
+  it('missing positions earn nothing, extra ones are ignored', () => {
+    expect(gradeShortDeterministic(item, 'месопотамия').awarded).toBe(1)
+    expect(gradeShortDeterministic(item, 'месопотамия, китай, египет, индия, рим').awarded).toBe(4)
+  })
+
+  it('points are shared equally between positions', () => {
+    expect(gradeShortDeterministic({ ...item, maxPoints: 2 }, 'месопотамия, китай').awarded).toBe(1)
+  })
+})

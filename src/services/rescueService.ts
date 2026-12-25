@@ -2,6 +2,7 @@ import type { BaremResult, ExamAttempt, ExamPaper, RescueForecast, RescueSkillEv
 import { gradeAttempt, type GradeDeps, gradeItem } from './examGraderService'
 import { buildScoringAtoms, evaluateSkillEvidence, selectRescueRoute, computeForecast } from '@/learning/rescueEngine'
 import { microdrillsForSkill } from '@/data/exams/microdrills'
+import { rescueConfigFor, rescueThresholdsFor } from '@/learning/rescueConfig'
 import { newId, nowIso } from '@/app/ids'
 
 export interface DiagnosticResult {
@@ -34,7 +35,9 @@ export async function runDiagnostic(
   }
   const atoms = buildScoringAtoms(paper, answersByItemId, graded.results)
   const evidence = evaluateSkillEvidence(atoms, corroboratingAtoms)
-  const route = selectRescueRoute(evidence, graded.totalAwarded)
+  // A route skill without microdrills would show an empty drill screen — keep it out of the route
+  // (it still appears in the diagnostic zones).
+  const route = selectRescueRoute(evidence, graded.totalAwarded, rescueConfigFor(paper), (tag) => microdrillsForSkill(tag).length > 0)
   return { attempt, atoms, evidence, route }
 }
 
@@ -66,6 +69,9 @@ export async function runDrillsForSkill(
  * preference (see docs/superpowers/specs/2026-08-11-exam-rescue-mode-design.md §B),
  * which doesn't generalize across subjects without a shared session-type vocabulary.
  *
+ * Grade-safe: Test B is always a paper of the diagnostic paper's own school grade — a
+ * grade-10 summative is not a transfer check for a grade-9 national-exam diagnostic.
+ *
  * Curriculum-profile-safe: if the diagnostic paper has a `profile` (grade 10+ split
  * — real vs umanist, see CurriculumProfile), Test B is restricted to papers with the
  * SAME profile (or no profile at all — a profile-agnostic paper is always fair game).
@@ -78,7 +84,10 @@ export function selectTestBPaper(
   attemptedPaperIds: ReadonlySet<string>,
 ): ExamPaper | undefined {
   const pool = candidates.filter(
-    (p) => p.id !== diagnosticPaper.id && (!diagnosticPaper.profile || !p.profile || p.profile === diagnosticPaper.profile),
+    (p) =>
+      p.id !== diagnosticPaper.id &&
+      p.grade === diagnosticPaper.grade &&
+      (!diagnosticPaper.profile || !p.profile || p.profile === diagnosticPaper.profile),
   )
   if (pool.length === 0) return undefined
   const unseen = pool.filter((p) => !attemptedPaperIds.has(p.id))
@@ -101,5 +110,5 @@ export function buildForecast(
     lostPoints,
     drillResults: drillsByTag.get(skillTag) ?? [],
   }))
-  return computeForecast(officialScore, paperMaxPoints, perSkill)
+  return computeForecast(officialScore, paperMaxPoints, perSkill, rescueThresholdsFor({ totalPoints: paperMaxPoints }))
 }

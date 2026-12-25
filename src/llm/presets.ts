@@ -55,7 +55,7 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderConfig> = {
   openai: {
     id: 'openai',
     kind: 'openai',
-    name: 'OpenAI (свой ключ)',
+    name: 'OpenAI (own key)',
     baseUrl: 'https://api.openai.com/v1',
     apiKeyMode: 'user_key',
     model: 'gpt-4o-mini',

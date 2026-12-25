@@ -273,3 +273,68 @@ describe('gradeLevel filtering (mixed-grade subject packs)', () => {
     expect(res.results.map((r) => r.chunk.id).sort()).toEqual(['chem-12-1', 'chem-9-1'])
   })
 })
+
+describe('lexical branch hygiene (measured 2026-12-14, lyceum golden set)', () => {
+  const vecChunk = (id: string, text: string, embedding: number[]): Chunk => ({
+    id,
+    subjectId: 'romanian',
+    topicId: 't',
+    language: 'ro',
+    text,
+    source: 'test',
+    gradeLevel: 10,
+    embedding,
+  })
+  const fixedEmbedder: EmbeddingProvider = {
+    modelId: 'fixed',
+    dim: 2,
+    embed: () => Promise.resolve([1, 0]),
+  } as unknown as EmbeddingProvider
+
+  it('gives no lexical credit to chunks that share no term with the query (pack order is not evidence)', () => {
+    const cands = [
+      vecChunk('early', 'alpha', [0.6, 0.8]),
+      vecChunk('mid', 'beta', [0.7, 0.71]),
+      vecChunk('best', 'delta', [0.8, 0.6]),
+    ]
+    const { results } = rankHybrid([1, 0], 'gamma', cands, 3, 0)
+    expect(results[0]!.chunk.id).toBe('best')
+  })
+
+  it('skips the lexical branch for a Cyrillic question to a Latin-script book', async () => {
+    const source = new InMemoryChunkSource([
+      vecChunk('lexical', 'alpha alpha alpha', [0.6, 0.8]),
+      vecChunk('semantic', 'beta', [0.8, 0.6]),
+    ])
+    const query = 'Что означает слово alpha в этом тексте?'
+    const opts = { subjectId: 'romanian', topK: 2, minSimilarity: 0, rerank: false } as const
+    const aware = await retrieveRelevantChunks(query, fixedEmbedder, source, opts)
+    expect(aware.results[0]!.chunk.id).toBe('semantic')
+    const blind = await retrieveRelevantChunks(query, fixedEmbedder, source, {
+      ...opts,
+      languageAwareFusion: false,
+    })
+    expect(blind.results[0]!.chunk.id).toBe('lexical')
+  })
+})
+
+describe('termGlossary option (experimental, off by default)', () => {
+  const c = (id: string, text: string, embedding: number[]): Chunk => ({
+    id, subjectId: 'romanian', topicId: 't', language: 'ro', text, source: 'test', gradeLevel: 10, embedding,
+  })
+  const embedder = { modelId: 'fixed', dim: 2, embed: () => Promise.resolve([1, 0]) } as unknown as EmbeddingProvider
+  const source = new InMemoryChunkSource([
+    c('term', 'Adverbul. Tipuri de adverbe.', [0.6, 0.8]),
+    c('semantic', 'Text despre parc.', [0.8, 0.6]),
+  ])
+  const opts = { subjectId: 'romanian', topK: 2, minSimilarity: 0, rerank: false } as const
+
+  it('is off by default: a cross-script question ranks by meaning only', async () => {
+    const r = await retrieveRelevantChunks('Что такое наречие?', embedder, source, opts)
+    expect(r.results[0]!.chunk.id).toBe('semantic')
+  })
+  it('when on, translated terms feed the lexical branch', async () => {
+    const r = await retrieveRelevantChunks('Что такое наречие?', embedder, source, { ...opts, termGlossary: true })
+    expect(r.results[0]!.chunk.id).toBe('term')
+  })
+})

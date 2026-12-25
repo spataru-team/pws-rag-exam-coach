@@ -49,7 +49,13 @@ async function main(): Promise<void> {
     rerank: true,
   }
 
-  const report = await runEvalHarness(config)
+  // Optional external dirs (e.g. private per-grade packs + their golden set):
+  //   --packs-dir=<dir> --golden-dir=<dir>. With --golden-dir the public-fallback
+  //   coverage check is skipped (that set has its own subjects).
+  const dirArg = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=')
+  const packsDir = dirArg('packs-dir')
+  const goldenDir = dirArg('golden-dir')
+  const report = await runEvalHarness(config, { packsDir, goldenDir })
 
   await mkdir(RESULTS_DIR, { recursive: true })
   const out = join(RESULTS_DIR, `eval-${Date.now()}.json`)
@@ -92,7 +98,7 @@ async function main(): Promise<void> {
     // Coverage gate: a clean clone must still actually evaluate every subject
     // whose corpus ships in the public repo. "Pass by skipping everything" is a
     // failure, not a pass.
-    const missing = EXPECTED_PUBLIC_FALLBACK_SUBJECTS.filter(
+    const missing = goldenDir ? [] : EXPECTED_PUBLIC_FALLBACK_SUBJECTS.filter(
       (s) => !report.evaluatedSubjects.includes(s),
     )
     if (missing.length > 0) {

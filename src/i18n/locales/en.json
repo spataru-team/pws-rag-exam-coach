@@ -13,7 +13,8 @@
     "export": "Export",
     "settings": "Settings",
     "exam": "Mock exam",
-    "rescue": "Rescue"
+    "rescue": "Rescue",
+    "path": "My path"
   },
   "common": {
     "continue": "Continue",
@@ -57,7 +58,7 @@
   },
   "curriculumProfile": {
     "label": "Curriculum track (grade 10+)",
-    "hint": "Optional. If you're in grade 9 or below, skip this step.",
+    "hint": "Lyceum (grades 10–12): science (real) or humanities (umanist) track.",
     "real": "Real (STEM)",
     "umanist": "Humanities"
   },
@@ -68,7 +69,16 @@
     "chooseLlm": "AI assistance mode",
     "aiModeHint": "Mock = offline, deterministic, no setup — the default for a local run. Ollama / LM Studio / OpenVINO need that server running; the cloud proxy needs the deployed site or npm run cf:dev. Cloud options always warn first.",
     "examDate": "Exam date (optional)",
-    "finish": "Start learning"
+    "finish": "Start learning",
+    "stepOf": "Step {{step}} of {{total}}",
+    "stepLanguage": "Language",
+    "stepAboutYou": "Grade and subject",
+    "stepPlan": "Preparation",
+    "appearance": "Appearance",
+    "grade": "Which grade are you in?",
+    "gradeN": "Grade {{grade}}",
+    "profileRequired": "Choose your track — the curriculum depends on it.",
+    "advanced": "For experts: AI mode"
   },
   "llm": {
     "mode": "AI mode",
@@ -221,6 +231,7 @@
     "title": "Mock exam",
     "start": "Start mock exam",
     "intro": "Authentic past-year paper. {{points}} points, {{minutes}} minutes.",
+    "introModel": "Model paper built on the textbook's summative test (not an official exam). {{points}} points, {{minutes}} minutes.",
     "readingText": "Reading text",
     "timeLeft": "Time left",
     "submit": "Submit for grading",
@@ -230,7 +241,12 @@
     "tabWarning": "You left the exam tab {{count}}/{{max}}. After {{max}} the exam is submitted automatically.",
     "total": "Total score",
     "advice": "Advice",
-    "mode": { "deterministic": "auto-checked", "llm": "AI-graded", "self": "self-check", "hybrid": "mixed grading" },
+    "mode": {
+      "deterministic": "auto-checked",
+      "llm": "AI-graded",
+      "self": "self-check",
+      "hybrid": "mixed grading"
+    },
     "lowConfidence": "Approximate — verify against the barem.",
     "feedbackTitle": "Quick feedback",
     "clear": "Was it clear?",
@@ -240,7 +256,15 @@
     "saved": "Saved",
     "noPaper": "No mock exam is available for this subject yet.",
     "figure": "Figure",
-    "figureZoom": "Zoom into figure"
+    "figureZoom": "Zoom into figure",
+    "auto": {
+      "wordsAll": "All words correct.",
+      "wordsSome": "Recognised automatically: {{awarded}}/{{max}}. Unusual variants may still be right — check the barem.",
+      "slotsAll": "Every position is correct.",
+      "slotsSome": "Correct positions: {{right}} of {{total}}. Check the order: each answer must be in its own position.",
+      "noAnswer": "No answer — check the barem and try again.",
+      "llmUnavailable": "Automatic grading is not available right now — compare your answer with the barem."
+    }
   },
   "rescue": {
     "navTitle": "Rescue",
@@ -265,6 +289,7 @@
     "conservativeForecast": "Reliable forecast",
     "expectedForecast": "Potential forecast",
     "startTestB": "Take independent Test B",
+    "testB": "Test B",
     "testBIntro": "A fresh, unpracticed variant — checks whether the trained skills transfer.",
     "transferConfirmed": "Transfer confirmed",
     "transferNotConfirmed": "Transfer not yet confirmed",
@@ -283,6 +308,80 @@
       "eseu-coerenta": "Essay: coherence",
       "eseu-volum": "Essay: length",
       "corectitudine": "Overall correctness"
+    }
+  },
+  "path": {
+    "title": "My path",
+    "gradeTrack": "Grade {{grade}} · {{track}}",
+    "gradeOnly": "Grade {{grade}}",
+    "progress": "{{done}} of {{total}} topics",
+    "status": {
+      "not_started": "not started",
+      "in_progress": "in progress",
+      "mastered": "mastered"
+    },
+    "next": "Next step",
+    "practice": "Practise",
+    "empty": "No topics for grade {{grade}} in this subject yet. Pick another subject or grade in Settings.",
+    "synthetic": "Topics not yet grouped into curriculum modules",
+    "allDone": "All topics of this grade are mastered.",
+    "moduleCheck": "A module is complete when all its topics are mastered.",
+    "modulePaper": "Module test"
+  },
+  "check": {
+    "title": "Check",
+    "topicTitle": "Topic check: {{title}}",
+    "moduleTitle": "Module check: {{title}}",
+    "intro": "{{count}} items, marked instantly. About 5 minutes per topic.",
+    "submit": "Check",
+    "correct": "correct",
+    "partial": "partly correct",
+    "wrong": "wrong",
+    "expected": "answer",
+    "page": "textbook p. {{page}}",
+    "score": "{{score}} of {{max}} ({{pct}}%)",
+    "time": "Time: {{min}} min {{sec}} s",
+    "notYet": "not mastered yet",
+    "moduleDone": "Module mastered.",
+    "moduleNotYet": "The module is complete when all its topics are mastered.",
+    "backToPath": "Back to my path",
+    "retry": "Try again",
+    "noItems": "Items for this topic are not ready yet.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "blank": "Gap {{n}}",
+    "answer": "Answer",
+    "checkTopic": "Check",
+    "checkModule": "Module check",
+    "mapChoice": "Pick the area on the map",
+    "region": "Area {{letter}}",
+    "mapMissing": "Map not found.",
+    "mathAnswer": "Answer (formula)",
+    "mathStep": "Line {{n}}",
+    "addStep": "+ line",
+    "removeStep": "Remove line",
+    "stepsHint": "Write the solution line by line: one transformation per line, the answer on the last line.",
+    "rootsHint": "Separate roots with semicolons: x = 2; x = −3. No roots: ∅.",
+    "mathLoading": "Loading the formula keyboard…",
+    "diag": {
+      "unparsed": "Line {{step}}: could not read it — check brackets and signs.",
+      "notEquivalent": "Error in line {{step}}: not equal to the previous line.",
+      "lostRoot": "Error in line {{step}}: the root {{value}} is lost.",
+      "extraRoot": "Line {{step}}: an extraneous root {{value}} appeared and stayed in the answer — check the domain.",
+      "wrongComputation": "Calculation error in line {{step}}.",
+      "notSimplified": "The value is right, but the answer is not in final form (simplify).",
+      "wrongAnswer": "The answer is wrong.",
+      "noFinalAnswer": "No answer: write the roots on the last line."
+    },
+    "diag0": {
+      "unparsed": "Could not read the answer — check brackets and signs.",
+      "lostRoot": "A root is missing from the answer.",
+      "extraRoot": "The answer has an extraneous root.",
+      "notSimplified": "The value is right, but the answer is not in final form (simplify).",
+      "wrongAnswer": "The answer is wrong.",
+      "notEquivalent": "The answer is wrong.",
+      "wrongComputation": "The answer is wrong.",
+      "noFinalAnswer": "No answer."
     }
   }
 }

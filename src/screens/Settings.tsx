@@ -20,6 +20,7 @@ import { resetAllData, settingsRepo, SETTING_KEYS } from '@/storage'
 import { useAppStore } from '@/app/store'
 import { localize } from '@/i18n/localize'
 import { SUPPORTED_LANGUAGES } from '@/i18n'
+import { FIRST_LYCEUM_GRADE } from '@/learning/trajectory'
 
 export function Settings() {
   const { t } = useTranslation()
@@ -78,7 +79,7 @@ export function Settings() {
         activeSubjects: profile!.activeSubjects.filter((s) => s !== subjectId),
       })
     } else {
-      await subjectDataManager.download(subjectId)
+      await subjectDataManager.download(subjectId, profile!.grade)
       await updateProfile({
         activeSubjects: Array.from(new Set([...profile!.activeSubjects, subjectId])),
       })
@@ -105,6 +106,36 @@ export function Settings() {
             {t('dyslexia.label')}: {profile.dyslexiaMode ? t('common.yes') : t('common.no')}
           </button>
         </div>
+      </section>
+
+      <section className="card" style={{ marginBottom: '1rem' }}>
+        <h2>{t('onboarding.grade')}</h2>
+        <select
+          aria-label={t('onboarding.grade')}
+          value={profile.grade ?? ''}
+          onChange={(e) => {
+            const grade = e.target.value ? Number(e.target.value) : undefined
+            void (async () => {
+              await updateProfile({
+                grade,
+                // Tracks exist only from grade 10 — moving below it drops the stored track.
+                ...(grade === undefined || grade < FIRST_LYCEUM_GRADE ? { curriculumProfile: undefined } : {}),
+              })
+              // Swap the downloaded textbook material to the new grade's packs.
+              const sid = profile.currentSubjectId
+              if (await subjectDataManager.needsGradeUpdate(sid, grade)) {
+                await subjectDataManager.download(sid, grade)
+                await refreshPacks()
+              }
+            })()
+          }}
+          style={{ width: 'auto' }}
+        >
+          <option value="">{t('common.none')}</option>
+          {[7, 8, 9, 10, 11, 12].map((g) => (
+            <option key={g} value={g}>{t('onboarding.gradeN', { grade: g })}</option>
+          ))}
+        </select>
       </section>
 
       <section className="card" style={{ marginBottom: '1rem' }}>

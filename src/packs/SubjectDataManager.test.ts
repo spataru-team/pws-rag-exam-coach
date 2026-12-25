@@ -106,3 +106,55 @@ describe('SubjectDataManager — empty & synthetic pack status', () => {
     expect(status.empty).toBeFalsy()
   })
 })
+
+describe('SubjectDataManager — per-grade packs (index.json manifest)', () => {
+  const chunk = (id: string, grade: number) => ({
+    id, subjectId: 'history', topicId: 't', language: 'ru' as const, text: id, source: 's', gradeLevel: grade, embedding: [1, 0, 0, 0],
+  })
+  const entry = (grade: number, model = 'bge-m3') => ({
+    subjectId: 'history', grade, file: `history-${grade}.pack.json`, chunkCount: 1, bytes: 10, embeddingModel: model, embeddingDim: 4,
+  })
+  const files: Record<string, unknown> = {
+    'index.json': { schemaVersion: PACK_SCHEMA_VERSION, generatedAt: '', packs: [entry(9), entry(10, '@cf/baai/bge-m3')] },
+    'history-9.pack.json': packJson({ subjectId: 'history', embeddingModel: 'bge-m3', chunks: [chunk('h9', 9)] }),
+    'history-10.pack.json': packJson({ subjectId: 'history', embeddingModel: '@cf/baai/bge-m3', chunks: [chunk('h10', 10)] }),
+  }
+  const requested: string[] = []
+
+  beforeEach(async () => {
+    await db.downloadedPacks.clear()
+    await db.chunks.clear()
+    requested.length = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const name = url.split('/').pop()!
+      requested.push(name)
+      return name in files
+        ? ({ ok: true, status: 200, json: async () => files[name] } as Response)
+        : ({ ok: false, status: 404 } as Response)
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('downloads only the student grade', async () => {
+    const m = new SubjectDataManager('https://example.test/packs')
+    await m.download('history', 10)
+    expect(requested).toEqual(['index.json', 'history-10.pack.json'])
+    expect((await db.chunks.toArray()).map((c) => c.id)).toEqual(['h10'])
+    expect((await m.getStatus('history')).grades).toEqual([10])
+  })
+
+  it('a grade without its own pack gets all of the subject’s packs (same model family is accepted)', async () => {
+    const m = new SubjectDataManager('https://example.test/packs')
+    await m.download('history', 7)
+    expect((await db.chunks.toArray()).map((c) => c.id).sort()).toEqual(['h10', 'h9'])
+  })
+
+  it('changing grade: flagged for update, and re-download replaces the old grade', async () => {
+    const m = new SubjectDataManager('https://example.test/packs')
+    await m.download('history', 9)
+    expect(await m.needsGradeUpdate('history', 9)).toBe(false)
+    expect(await m.needsGradeUpdate('history', 10)).toBe(true)
+    await m.download('history', 10)
+    expect((await db.chunks.toArray()).map((c) => c.id)).toEqual(['h10'])
+  })
+})

@@ -6,6 +6,7 @@ import { getSubject } from '@/data/subjectRegistry'
 import { masteryRepo } from '@/storage'
 import { useAppStore } from '@/app/store'
 import { localize } from '@/i18n/localize'
+import { topicsForStudent } from '@/learning/trajectory'
 
 export function Review() {
   const { t } = useTranslation()
@@ -20,7 +21,7 @@ export function Review() {
   }, [profile])
 
   if (!profile || !subject) return <p>{t('common.loading')}</p>
-  const topics = subject.topicTree
+  const topics = topicsForStudent(subject, profile)
 
   const go = (topicId: string) => navigate(`/practice?topic=${encodeURIComponent(topicId)}`)
 

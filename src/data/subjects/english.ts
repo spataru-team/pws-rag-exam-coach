@@ -1,4 +1,7 @@
 import type { Subject } from '@/types'
+import {
+  english10Modules, english10Topics, english11Modules, english11Topics, english12Modules, english12Topics,
+} from '@/data/curriculum/english/lyceum'
 
 /**
  * English — the second active subject. Vocabulary, grammar, reading
@@ -129,5 +132,9 @@ export const englishSubject: Subject = {
       gradeLevel: 9,
       examRelevance: 'high',
     },
+    ...english10Topics,
+    ...english11Topics,
+    ...english12Topics,
   ],
+  modules: [...english10Modules, ...english11Modules, ...english12Modules],
 }

@@ -18,7 +18,7 @@ import {
 } from '@/rag'
 import { recallAtK, mrr, mean } from '@/stats/metrics'
 import { getTopics } from '@/data/subjectRegistry'
-import type { SubjectPack } from '@/packs/types'
+import { PACK_MANIFEST_FILE, type PackManifest, type SubjectPack } from '@/packs/types'
 import type { Chunk, SubjectId } from '@/types'
 import type { GoldenSet, QueryLang } from './types'
 
@@ -73,6 +73,14 @@ export interface EvalConfig {
   minSimilarity: number
   hybrid: boolean
   rerank: boolean
+  /** See RetrieveOptions.languageAwareFusion. Default true (what the app runs). */
+  languageAwareFusion?: boolean
+  /** See RetrieveOptions.termGlossary. Default false (experimental). */
+  termGlossary?: boolean
+  /** See RetrieveOptions.lexicalWeight. Default: the app's DEFAULT_LEXICAL_WEIGHT. */
+  lexicalWeight?: number
+  /** See RetrieveOptions.offTopicGate. Default: the app's (off). */
+  offTopicGate?: boolean
 }
 
 export interface ItemResult {
@@ -83,7 +91,11 @@ export interface ItemResult {
   recallAt5: number
   reciprocalRank: number
   topSimilarity: number
+  /** Highest cosine in the returned top-K — the value `insufficient` compares to minSimilarity. */
+  maxSimilarity: number
   insufficient: boolean
+  /** True when the off-topic gate (not the threshold) made it insufficient. */
+  offTopic: boolean
   refusal: boolean
   refusalCorrect: boolean | null
 }
@@ -126,15 +138,33 @@ export interface HarnessDirs {
   goldenDir?: string
 }
 
-async function loadPack(subjectId: string, packsDir: string): Promise<SubjectPack | null> {
+async function readJsonOrNull<T>(file: string): Promise<T | null> {
   try {
-    return JSON.parse(
-      await readFile(join(packsDir, `${subjectId}.pack.json`), 'utf8'),
-    ) as SubjectPack
+    return JSON.parse(await readFile(file, 'utf8')) as T
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
     throw err
   }
+}
+
+/**
+ * The all-grades `<subject>.pack.json` when it exists; otherwise every per-grade pack of
+ * the subject listed in `index.json`, merged (seed-packs stops writing the all-grades
+ * file once a subject outgrows the pack size limit).
+ */
+async function loadPack(subjectId: string, packsDir: string): Promise<SubjectPack | null> {
+  const legacy = await readJsonOrNull<SubjectPack>(join(packsDir, `${subjectId}.pack.json`))
+  if (legacy) return legacy
+  const manifest = await readJsonOrNull<PackManifest>(join(packsDir, PACK_MANIFEST_FILE))
+  const entries = (manifest?.packs ?? []).filter((p) => p.subjectId === subjectId)
+  if (entries.length === 0) return null
+  const packs: SubjectPack[] = []
+  for (const e of entries) {
+    const p = await readJsonOrNull<SubjectPack>(join(packsDir, e.file))
+    if (!p) throw new Error(`${PACK_MANIFEST_FILE} lists ${e.file}, but the file is missing`)
+    packs.push(p)
+  }
+  return { ...packs[0]!, chunks: packs.flatMap((p) => p.chunks) }
 }
 
 export async function loadGoldenSets(goldenDir: string = GOLDEN_DIR): Promise<GoldenSet[]> {
@@ -204,6 +234,10 @@ export async function runEvalHarness(
         queryExpansionGlossary: glossaryFor(item.expectedSubjectId),
         hybrid: config.hybrid,
         rerank: config.rerank,
+        languageAwareFusion: config.languageAwareFusion,
+        termGlossary: config.termGlossary,
+        lexicalWeight: config.lexicalWeight,
+        offTopicGate: config.offTopicGate,
       })
       const ids = r.results.map((x) => x.chunk.id)
       const refusal = item.expectInsufficient === true
@@ -215,7 +249,9 @@ export async function runEvalHarness(
         recallAt5: recallAtK(ids, item.expectedChunkIds, 5),
         reciprocalRank: mrr(ids, item.expectedChunkIds),
         topSimilarity: r.results[0]?.similarity ?? 0,
+        maxSimilarity: r.results.reduce((m, x) => Math.max(m, x.similarity), 0),
         insufficient: r.insufficient,
+        offTopic: r.offTopic === true,
         refusal,
         refusalCorrect: refusal ? r.insufficient === true : null,
       })

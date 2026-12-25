@@ -26,6 +26,9 @@ export interface StudentProfile {
    * if the student hasn't set it. Undefined must be treated as "no filter", not an
    * error — see CurriculumProfile. */
   curriculumProfile?: CurriculumProfile
+  /** School grade (5–12). Undefined on profiles created before grades existed — callers use
+   * effectiveGrade(), which falls back to the subject's default grade. */
+  grade?: number
   createdAt: string
   updatedAt: string
 }
@@ -36,6 +39,8 @@ export type ActivityType =
   | 'review'
   | 'reflection'
   | 'model_lab'
+  /** Automatically graded topic or module check (quick items). */
+  | 'check'
 
 export type ExerciseResult = 'correct' | 'partial' | 'incorrect' | 'skipped'
 

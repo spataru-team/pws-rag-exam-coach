@@ -131,6 +131,15 @@ select {
   width: 100%;
 }
 
+/* Radio buttons and checkboxes sit inline with their option text. */
+input[type='radio'],
+input[type='checkbox'] {
+  width: auto;
+  padding: 0;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
 textarea {
   min-height: 8rem;
   resize: vertical;

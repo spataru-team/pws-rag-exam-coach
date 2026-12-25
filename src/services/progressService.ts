@@ -1,4 +1,4 @@
-import type { LearningEvent, SubjectId, TopicMastery } from '@/types'
+import type { LearningEvent, StudentProfile, SubjectId, TopicMastery } from '@/types'
 import { eventRepo, masteryRepo } from '@/storage'
 import {
   emptyMastery,
@@ -15,7 +15,8 @@ import {
   type ProgressComparison,
   type TopicRecommendation,
 } from '@/learning'
-import { getTopics } from '@/data/subjectRegistry'
+import { getSubject, getTopics } from '@/data/subjectRegistry'
+import { topicsForStudent } from '@/learning/trajectory'
 
 /** Persists a learning event and folds it into the topic's mastery. */
 export async function recordLearningEvent(
@@ -46,12 +47,19 @@ export interface DashboardData {
 /** Aggregates everything the Subject Dashboard needs in one read. */
 export async function loadDashboard(
   subjectId: SubjectId,
-  opts: { studyMode: 'year_long' | 'sprint'; examDate?: string; now?: Date },
+  opts: {
+    studyMode: 'year_long' | 'sprint'
+    examDate?: string
+    now?: Date
+    /** Scope readiness and recommendations to the student's grade and track. */
+    student?: { grade?: number; curriculumProfile?: StudentProfile['curriculumProfile'] }
+  },
 ): Promise<DashboardData> {
   const now = opts.now ?? new Date()
   const events = await eventRepo.listBySubject(subjectId)
   const masteries = await masteryRepo.listBySubject(subjectId)
-  const topics = getTopics(subjectId)
+  const subject = getSubject(subjectId)
+  const topics = subject && opts.student ? topicsForStudent(subject, opts.student) : getTopics(subjectId)
 
   const recommendations = recommendTopics(topics, masteries, {
     studyMode: opts.studyMode,

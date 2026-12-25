@@ -26,10 +26,11 @@ export class MockAdapter implements LLMAdapter {
     const chunkIds = Array.from(context.matchAll(CITATION_RE), (m) => m[1]).filter(
       (id): id is string => Boolean(id),
     )
+    // Answer in the language the prompt asks for ("Write your explanation in English…"); Russian otherwise.
+    const system = request.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n')
+    const lang = /explanation in English/.test(system) ? 'en' : /explanation in Romanian/.test(system) ? 'ro' : 'ru'
     const content =
-      chunkIds.length === 0
-        ? 'Локальные материалы не содержат достаточно информации, чтобы ответить на этот вопрос. Попробуйте переформулировать или выбрать другую тему.'
-        : buildGroundedAnswer(userMsg?.content ?? '', chunkIds)
+      chunkIds.length === 0 ? TEXT[lang].refuse : buildGroundedAnswer(userMsg?.content ?? '', chunkIds, lang)
 
     return {
       content,
@@ -44,19 +45,40 @@ export class MockAdapter implements LLMAdapter {
   }
 }
 
-function buildGroundedAnswer(question: string, chunkIds: string[]): string {
+type MockLang = 'ru' | 'en' | 'ro'
+
+const TEXT: Record<MockLang, { refuse: string; intro: string; about: (q: string) => string; general: string; hint: string; sources: string }> = {
+  ru: {
+    refuse: 'Локальные материалы не содержат достаточно информации, чтобы ответить на этот вопрос. Попробуйте переформулировать или выбрать другую тему.',
+    intro: 'Опираясь на материалы из локальной базы:',
+    about: (q) => `по вопросу «${q}» источники описывают ключевые правила и примеры.`,
+    general: 'источники описывают ключевые правила и примеры по теме.',
+    hint: 'Подсказка: сначала вспомните правило, затем проверьте ответ примером.',
+    sources: 'Источники',
+  },
+  en: {
+    refuse: 'The local materials do not contain enough information to answer this question. Try rephrasing it or choosing another topic.',
+    intro: 'Based on the materials in the local library:',
+    about: (q) => `on "${q}" the sources describe the key rules and examples.`,
+    general: 'the sources describe the key rules and examples of the topic.',
+    hint: 'Tip: first recall the rule, then check your answer with an example.',
+    sources: 'Sources',
+  },
+  ro: {
+    refuse: 'Materialele locale nu conțin suficiente informații pentru a răspunde la această întrebare. Reformulați întrebarea sau alegeți altă temă.',
+    intro: 'Pe baza materialelor din biblioteca locală:',
+    about: (q) => `despre „${q}” sursele descriu regulile și exemplele principale.`,
+    general: 'sursele descriu regulile și exemplele principale ale temei.',
+    hint: 'Sfat: amintiți-vă mai întâi regula, apoi verificați răspunsul cu un exemplu.',
+    sources: 'Surse',
+  },
+}
+
+function buildGroundedAnswer(question: string, chunkIds: string[], lang: MockLang): string {
   const cites = chunkIds.map((id) => `[#${id}]`).join(' ')
   const focus = question.trim().slice(0, 160)
-  return [
-    'Опираясь на материалы из локальной базы:',
-    focus
-      ? `по вопросу «${focus}» источники описывают ключевые правила и примеры.`
-      : 'источники описывают ключевые правила и примеры по теме.',
-    '',
-    'Подсказка: сначала вспомните правило, затем проверьте ответ примером.',
-    '',
-    `Источники: ${cites}`,
-  ].join('\n')
+  const tx = TEXT[lang]
+  return [tx.intro, focus ? tx.about(focus) : tx.general, '', tx.hint, '', `${tx.sources}: ${cites}`].join('\n')
 }
 
 function estimateTokens(text: string): number {

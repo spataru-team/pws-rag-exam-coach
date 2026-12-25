@@ -41,6 +41,13 @@ export interface ExamItem {
   baremRule: string
   /** Reference/accepted answers ("Răspuns corect/posibil"); also LLM guidance. */
   acceptedAnswers?: string[]
+  /**
+   * `short` items only: one list of accepted variants PER POSITION of the answer
+   * ("A, B, C, D" → slot 0, 1, 2, 3). When set, the answer is split on , ; / or new lines
+   * and each position is checked only against its own slot, so a right name in the wrong
+   * place earns nothing (map letters, chronological order). maxPoints is shared equally.
+   */
+  answerSlots?: string[][]
   /** Structured sub-barem when the item is scored by parts. */
   subCriteria?: ExamSubCriterion[]
   /** Rescue-Mode skill this item trains; only meaningful when subCriteria is absent. */
@@ -62,7 +69,17 @@ export interface ExamPaper {
    * grade 10+ (BAC) papers in the six split subjects; omit for grade-9 papers and
    * any subject/paper the split doesn't apply to. */
   profile?: CurriculumProfile
+  /** Title in the paper's own language (the language its items are written in). */
   title: string
+  /** Language the paper's texts and answers are written in (default 'ro'); sets `lang` on them. */
+  lang?: 'ro' | 'ru' | 'en'
+  /** The title in interface languages, for screens shown in another language (see paperTitle). */
+  titleI18n?: Partial<Record<InterfaceLanguage, string>>
+  /** 'official' (default) = a real past paper (ANCE); 'model' = written for the app in an
+   * official or textbook format — the UI must not present it as an authentic past paper. */
+  source?: 'official' | 'model'
+  /** Set on a module paper ("модульная работа"): the curriculum module it assesses. */
+  moduleId?: string
   /** Shared reading passage, if the items refer to one. */
   sourceText?: string
   /** Visual materials shared by the whole paper (not tied to a single item). */
@@ -78,6 +95,10 @@ export interface BaremCriterionScore {
   awarded: number
   max: number
   comment: string
+  /** i18n key (+ params) of a comment produced by the deterministic grader; the screen shows it in
+   * the interface language, `comment` stays as the fallback text. */
+  commentKey?: string
+  commentParams?: Record<string, number>
 }
 
 /** How a single item's score was produced. `hybrid` = some sub-criteria were
@@ -92,6 +113,8 @@ export interface BaremResult {
   awarded: number
   max: number
   advice: string
+  /** i18n key of an app-generated advice (fallback messages); `advice` keeps the text. */
+  adviceKey?: string
   mode: GradeMode
   /** Low confidence (e.g. correctness item, or LLM fallback). */
   lowConfidence?: boolean

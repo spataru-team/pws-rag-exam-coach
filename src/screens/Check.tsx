@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import type { InterfaceLanguage, LearningEvent, QuickItem, QuickResponse, QuickResult, Subject, Topic } from '@/types'
+import { useAppStore } from '@/app/store'
+import { getSubject } from '@/data/subjectRegistry'
+import { itemsForSubject, localizeItem } from '@/data/items'
+import { buildModuleCheck, buildTopicCheck, scoresByTopic } from '@/learning/check'
+import { gradeQuickItem } from '@/learning/quickGrader'
+import { loadMathParser } from '@/learning/math/parse'
+import { WEAK_THRESHOLD } from '@/learning/mastery'
+import { recordLearningEvent } from '@/services'
+import { QuickItemView } from '@/components/QuickItemView'
+import { localize } from '@/i18n/localize'
+import { newId, nowIso } from '@/app/ids'
+
+/**
+ * Draws the items for a topic or module check from the subject's bank (random each call), in the
+ * interface language where a translation exists (otherwise in the textbook's language).
+ */
+function pickItems(subject: Subject | undefined, topicId: string | null, moduleId: string | null, lang: InterfaceLanguage): QuickItem[] {
+  if (!subject) return []
+  const bank = itemsForSubject(subject.id)
+  let picked: QuickItem[] = []
+  if (moduleId) {
+    const ids = subject.topicTree.filter((tp) => tp.moduleId === moduleId).map((tp) => tp.id)
+    picked = buildModuleCheck(bank, ids)
+  } else if (topicId) picked = buildTopicCheck(bank, topicId)
+  return picked.map((it) => localizeItem(it, lang))
+}
+
+interface Outcome {
+  results: QuickResult[]
+  timeSpentSec: number
+  topics: { topic: Topic; score: number; mastered: boolean }[]
+}
+
+/**
+ * Topic check (?topic=ID, ≈5 items) or module check (?module=ID, ≈2 items per topic).
+ * Graded instantly in the browser, no language model; each topic's mean score becomes one
+ * learning event, which updates its mastery.
+ */
+export function Check() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const profile = useAppStore((s) => s.profile)
+  const subject = profile ? getSubject(profile.currentSubjectId) : undefined
+  const lang = profile?.interfaceLanguage ?? 'ru'
+  const topicId = params.get('topic')
+  const moduleId = params.get('module')
+
+  const mod = moduleId ? subject?.modules?.find((m) => m.id === moduleId) : undefined
+  const topic = topicId ? subject?.topicTree.find((tp) => tp.id === topicId) : undefined
+
+  const [items, setItems] = useState<QuickItem[]>(() => pickItems(subject, topicId, moduleId, lang))
+  const [responses, setResponses] = useState<Record<string, QuickResponse>>({})
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [saving, setSaving] = useState(false)
+  const startRef = useRef(0)
+  useEffect(() => {
+    startRef.current = Date.now()
+  }, [])
+  const hasMath = items.some((it) => it.type === 'math' || it.type === 'mathSteps')
+  // The LaTeX reader is loaded only for checks that contain math items.
+  useEffect(() => {
+    if (hasMath) void loadMathParser()
+  }, [hasMath])
+
+  if (!profile || !subject) return <p>{t('common.loading')}</p>
+
+  const title = mod
+    ? t('check.moduleTitle', { title: localize(mod.title, lang) })
+    : topic
+      ? t('check.topicTitle', { title: localize(topic.title, lang) })
+      : t('check.title')
+
+  async function submit() {
+    if (!profile || !subject) return
+    setSaving(true)
+    if (hasMath) await loadMathParser()
+    const results = items.map((it) => gradeQuickItem(it, responses[it.id]))
+    const timeSpentSec = Math.round((Date.now() - startRef.current) / 1000)
+    const perTopic = scoresByTopic(items, results)
+    const topics: Outcome['topics'] = []
+    const topicIds = Object.keys(perTopic)
+    for (const id of topicIds) {
+      const score = perTopic[id]!
+      const event: LearningEvent = {
+        id: newId('evt'),
+        timestamp: nowIso(),
+        subjectId: subject.id,
+        topicId: id,
+        activityType: 'check',
+        exerciseType: moduleId ? 'module-check' : 'topic-check',
+        result: score === 1 ? 'correct' : score > 0 ? 'partial' : 'incorrect',
+        score,
+        timeSpentSec: Math.round(timeSpentSec / topicIds.length),
+        retrievedChunkIds: [],
+      }
+      const mastery = await recordLearningEvent(event)
+      const tp = subject.topicTree.find((x) => x.id === id)
+      if (tp) topics.push({ topic: tp, score, mastered: mastery.masteryScore >= WEAK_THRESHOLD })
+    }
+    setOutcome({ results, timeSpentSec, topics })
+    setSaving(false)
+    window.scrollTo?.({ top: 0 })
+  }
+
+  function retry() {
+    setItems(pickItems(subject, topicId, moduleId, lang))
+    setResponses({})
+    setOutcome(null)
+    startRef.current = Date.now()
+  }
+
+  if (items.length === 0) {
+    return (
+      <div>
+        <h1>{title}</h1>
+        <p className="card">{t('check.noItems')}</p>
+        <button type="button" onClick={() => navigate('/path')}>{t('check.backToPath')}</button>
+      </div>
+    )
+  }
+
+  const total = outcome ? outcome.results.reduce((s, r) => s + r.score, 0) : 0
+  const allMastered = outcome ? outcome.topics.every((x) => x.mastered) : false
+
+  return (
+    <div>
+      <h1>{title}</h1>
+      {!outcome && <p className="muted">{t('check.intro', { count: items.length })}</p>}
+
+      {outcome && (
+        <section className="card" style={{ marginBottom: '1rem' }} aria-live="polite">
+          <h2 style={{ marginTop: 0 }}>
+            {t('check.score', { score: Math.round(total * 10) / 10, max: items.length, pct: Math.round((total / items.length) * 100) })}
+          </h2>
+          <p className="muted">{t('check.time', { min: Math.floor(outcome.timeSpentSec / 60), sec: outcome.timeSpentSec % 60 })}</p>
+          <ul>
+            {outcome.topics.map(({ topic: tp, score, mastered }) => (
+              <li key={tp.id}>
+                {mastered ? '●' : '◐'} {localize(tp.title, lang)} — {Math.round(score * 100)}% ·{' '}
+                {mastered ? t('path.status.mastered') : t('check.notYet')}
+              </li>
+            ))}
+          </ul>
+          {mod && <p>{allMastered ? '✅ ' + t('check.moduleDone') : t('check.moduleNotYet')}</p>}
+          <div className="row">
+            <button type="button" className="primary" onClick={() => navigate('/path')}>{t('check.backToPath')}</button>
+            <button type="button" onClick={retry}>{t('check.retry')}</button>
+          </div>
+        </section>
+      )}
+
+      {items.map((it, i) => (
+        <QuickItemView
+          key={it.id}
+          item={it}
+          index={i}
+          response={responses[it.id]}
+          onChange={(r) => setResponses((prev) => ({ ...prev, [it.id]: r }))}
+          {...(outcome ? { result: outcome.results[i]! } : {})}
+        />
+      ))}
+
+      {!outcome && (
+        <button type="button" className="primary" onClick={() => void submit()} disabled={saving}>
+          {saving ? t('common.loading') : t('check.submit')}
+        </button>
+      )}
+    </div>
+  )
+}

@@ -7,6 +7,7 @@ import { SubjectSwitcher } from '@/components/SubjectSwitcher'
 
 const NAV_ITEMS = [
   { to: '/', key: 'dashboard', end: true },
+  { to: '/path', key: 'path' },
   { to: '/diagnostic', key: 'diagnostic' },
   { to: '/practice', key: 'practice' },
   { to: '/exam', key: 'exam' },

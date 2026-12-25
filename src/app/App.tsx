@@ -15,6 +15,8 @@ import {
   Settings,
   Exam,
   Rescue,
+  MyPath,
+  Check,
 } from '@/screens'
 
 const router = createBrowserRouter([
@@ -23,6 +25,8 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <Dashboard /> },
+      { path: 'path', element: <MyPath /> },
+      { path: 'check', element: <Check /> },
       { path: 'diagnostic', element: <Diagnostic /> },
       { path: 'practice', element: <Practice /> },
       { path: 'exam', element: <Exam /> },

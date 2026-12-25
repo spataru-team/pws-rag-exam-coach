@@ -1,3 +1,5 @@
+import { MemoryRateLimiter, RATE_LIMITS, type RateLimiter } from './rateLimit'
+
 const OPENAI_BASE = 'https://api.openai.com/v1'
 // Workers AI's OpenAI-compatible REST API (see docs/DEPLOY_CLOUDFLARE.md). Same
 // request/response shape as OpenAI's /embeddings, so the client-side
@@ -27,7 +29,11 @@ export interface ProxyEnv {
 }
 export interface ProxyDeps {
   fetch?: typeof fetch
+  rateLimiter?: RateLimiter
 }
+
+// One limiter per isolate (module scope survives across requests in the same isolate).
+const defaultRateLimiter = new MemoryRateLimiter()
 
 /**
  * Same-origin proxy used by the Cloudflare Pages Function. Routes embeddings to
@@ -65,6 +71,21 @@ export async function handleOpenAiProxy(
   }
 
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+
+  // Per-client limit, keyed by the IP Cloudflare puts in CF-Connecting-IP. Without that header
+  // (local dev, tests) there is no reliable client identity, so no limit is applied.
+  const route =
+    path === '/chat/completions' ? 'chat' : path === '/embeddings' ? 'embeddings' : path === '/rerank' ? 'rerank' : null
+  const clientIp = request.headers.get('CF-Connecting-IP')
+  if (route && clientIp) {
+    const { limit, windowMs } = RATE_LIMITS[route]
+    if (!(deps.rateLimiter ?? defaultRateLimiter).allow(`${route}:${clientIp}`, limit, windowMs)) {
+      return new Response(JSON.stringify({ error: 'Too many requests, try again in a minute' }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil(windowMs / 1000)) },
+      })
+    }
+  }
   let body: Record<string, unknown>
   try {
     body = (await request.json()) as Record<string, unknown>

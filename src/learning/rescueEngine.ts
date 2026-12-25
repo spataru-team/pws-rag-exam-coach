@@ -207,11 +207,14 @@ export function selectRescueRoute(
   evidence: RescueSkillEvidence[],
   currentScore: number,
   config: RescueConfig = RESCUE_CONFIG,
+  /** Optional gate: only skills the app can actually train (e.g. that have microdrills). */
+  isTrainable: (tag: RescueSkillTag) => boolean = () => true,
 ): RescueSkillTag[] {
   if (currentScore >= config.safetyTarget) return []
 
   const candidates = evidence
     .filter((e) => e.state === 'recoverable' && e.priority > 0 && e.earnedPoints > 0)
+    .filter((e) => isTrainable(e.skillTag))
     .sort((a, b) => b.priority - a.priority)
 
   const route: RescueSkillTag[] = []
@@ -254,6 +257,7 @@ export function computeForecast(
   officialScore: number,
   paperMaxPoints: number,
   perSkillDrills: { skillTag: RescueSkillTag; lostPoints: number; drillResults: BaremResult[] }[],
+  thresholds: { passThreshold: number; safetyTarget: number } = RESCUE_CONFIG,
 ): RescueForecast {
   let confirmedGain = 0
   let potentialGain = 0
@@ -275,8 +279,8 @@ export function computeForecast(
     potentialGain,
     conservativeForecast,
     expectedForecast,
-    passThreshold: RESCUE_CONFIG.passThreshold,
-    safetyTarget: RESCUE_CONFIG.safetyTarget,
+    passThreshold: thresholds.passThreshold,
+    safetyTarget: thresholds.safetyTarget,
     evidenceConfidence: overallConfidence,
   }
 }

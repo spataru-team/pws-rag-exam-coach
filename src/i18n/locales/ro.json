@@ -13,7 +13,8 @@
     "export": "Export",
     "settings": "Setări",
     "exam": "Examen de probă",
-    "rescue": "Recuperare"
+    "rescue": "Recuperare",
+    "path": "Parcursul meu"
   },
   "common": {
     "continue": "Continuă",
@@ -57,7 +58,7 @@
   },
   "curriculumProfile": {
     "label": "Profilul de studiu (de la clasa a X-a)",
-    "hint": "Opțional. Dacă ești în clasa a IX-a sau mai mică, sari peste acest pas.",
+    "hint": "Liceu (clasele X–XII): profil real sau umanist.",
     "real": "Real",
     "umanist": "Umanist"
   },
@@ -68,7 +69,16 @@
     "chooseLlm": "Mod de asistență AI",
     "aiModeHint": "Mock = offline, determinist, fără configurare — opțiunea implicită pentru o rulare locală. Ollama / LM Studio / OpenVINO necesită serverul respectiv pornit; proxy-ul cloud funcționează doar pe site-ul publicat sau prin npm run cf:dev. Opțiunile cloud avertizează întotdeauna mai întâi.",
     "examDate": "Data examenului (opțional)",
-    "finish": "Începe să înveți"
+    "finish": "Începe să înveți",
+    "stepOf": "Pasul {{step}} din {{total}}",
+    "stepLanguage": "Limba",
+    "stepAboutYou": "Clasa și disciplina",
+    "stepPlan": "Pregătirea",
+    "appearance": "Aspect",
+    "grade": "În ce clasă ești?",
+    "gradeN": "clasa a {{grade}}-a",
+    "profileRequired": "Alege profilul — de el depinde programa.",
+    "advanced": "Pentru experți: modul AI"
   },
   "llm": {
     "mode": "Mod AI",
@@ -221,6 +231,7 @@
     "title": "Examen de probă",
     "start": "Începe examenul de probă",
     "intro": "Variantă autentică din anii trecuți. {{points}} puncte, {{minutes}} minute.",
+    "introModel": "Variantă model după evaluarea sumativă din manual (nu este un examen oficial). {{points}} puncte, {{minutes}} minute.",
     "readingText": "Text pentru lectură",
     "timeLeft": "Timp rămas",
     "submit": "Trimite spre evaluare",
@@ -230,7 +241,12 @@
     "tabWarning": "Ai părăsit fila {{count}}/{{max}}. După {{max}} examenul se trimite automat.",
     "total": "Punctaj total",
     "advice": "Sfat",
-    "mode": { "deterministic": "verificat automat", "llm": "evaluat de AI", "self": "autoevaluare", "hybrid": "evaluare mixtă" },
+    "mode": {
+      "deterministic": "verificat automat",
+      "llm": "evaluat de AI",
+      "self": "autoevaluare",
+      "hybrid": "evaluare mixtă"
+    },
     "lowConfidence": "Aproximativ — verifică cu baremul.",
     "feedbackTitle": "Feedback rapid",
     "clear": "A fost clar?",
@@ -240,7 +256,15 @@
     "saved": "Salvat",
     "noPaper": "Încă nu există un examen de probă pentru această disciplină.",
     "figure": "Figura",
-    "figureZoom": "Mărește figura"
+    "figureZoom": "Mărește figura",
+    "auto": {
+      "wordsAll": "Toate cuvintele corecte.",
+      "wordsSome": "Recunoscute automat: {{awarded}}/{{max}}. Variantele neobișnuite pot fi corecte — verifică baremul.",
+      "slotsAll": "Toate pozițiile sunt corecte.",
+      "slotsSome": "Poziții corecte: {{right}} din {{total}}. Verifică ordinea: fiecare răspuns trebuie să fie pe poziția sa.",
+      "noAnswer": "Fără răspuns — verifică baremul și încearcă din nou.",
+      "llmUnavailable": "Evaluarea automată nu este disponibilă acum — compară-ți răspunsul cu baremul."
+    }
   },
   "rescue": {
     "navTitle": "Recuperare",
@@ -265,6 +289,7 @@
     "conservativeForecast": "Prognoză sigură",
     "expectedForecast": "Prognoză potențială",
     "startTestB": "Susține Testul B independent",
+    "testB": "Testul B",
     "testBIntro": "Un variant nou, neexersat — verifică dacă abilitățile antrenate se transferă.",
     "transferConfirmed": "Transfer confirmat",
     "transferNotConfirmed": "Transfer neconfirmat încă",
@@ -283,6 +308,80 @@
       "eseu-coerenta": "Eseu: coerență",
       "eseu-volum": "Eseu: volum",
       "corectitudine": "Corectitudine generală"
+    }
+  },
+  "path": {
+    "title": "Parcursul meu",
+    "gradeTrack": "clasa a {{grade}}-a · {{track}}",
+    "gradeOnly": "clasa a {{grade}}-a",
+    "progress": "{{done}} din {{total}} teme",
+    "status": {
+      "not_started": "neînceput",
+      "in_progress": "în curs",
+      "mastered": "însușit"
+    },
+    "next": "Pasul următor",
+    "practice": "Exersează",
+    "empty": "Pentru clasa a {{grade}}-a nu sunt încă teme la această disciplină. Alege altă disciplină sau clasă în Setări.",
+    "synthetic": "Teme încă negrupate pe unități de învățare",
+    "allDone": "Toate temele acestei clase sunt însușite.",
+    "moduleCheck": "Unitatea se încheie când toate temele ei sunt însușite.",
+    "modulePaper": "Lucrare pe unitate"
+  },
+  "check": {
+    "title": "Verificare",
+    "topicTitle": "Verificarea temei: {{title}}",
+    "moduleTitle": "Evaluarea unității: {{title}}",
+    "intro": "{{count}} itemi, verificare imediată. Circa 5 minute pe temă.",
+    "submit": "Verifică",
+    "correct": "corect",
+    "partial": "parțial",
+    "wrong": "greșit",
+    "expected": "corect",
+    "page": "manual, p. {{page}}",
+    "score": "{{score}} din {{max}} ({{pct}}%)",
+    "time": "Timp: {{min}} min {{sec}} s",
+    "notYet": "încă neînsușit",
+    "moduleDone": "Unitatea este însușită.",
+    "moduleNotYet": "Unitatea se încheie când toate temele ei sunt însușite.",
+    "backToPath": "La parcursul meu",
+    "retry": "Încearcă din nou",
+    "noItems": "Itemii pentru această temă nu sunt încă gata.",
+    "moveUp": "Mai sus",
+    "moveDown": "Mai jos",
+    "blank": "Spațiul {{n}}",
+    "answer": "Răspuns",
+    "checkTopic": "Verifică",
+    "checkModule": "Evaluarea unității",
+    "mapChoice": "Alege zona pe hartă",
+    "region": "Zona {{letter}}",
+    "mapMissing": "Harta nu a fost găsită.",
+    "mathAnswer": "Răspuns (formulă)",
+    "mathStep": "Rândul {{n}}",
+    "addStep": "+ rând",
+    "removeStep": "Șterge rândul",
+    "stepsHint": "Scrieți rezolvarea rând cu rând: câte o transformare pe rând, răspunsul pe ultimul rând.",
+    "rootsHint": "Separați soluțiile cu punct și virgulă: x = 2; x = −3. Fără soluții: ∅.",
+    "mathLoading": "Se încarcă tastatura pentru formule…",
+    "diag": {
+      "unparsed": "Rândul {{step}}: nu poate fi citit — verificați parantezele și semnele.",
+      "notEquivalent": "Greșeală în rândul {{step}}: expresia nu este egală cu cea precedentă.",
+      "lostRoot": "Greșeală în rândul {{step}}: s-a pierdut soluția {{value}}.",
+      "extraRoot": "Rândul {{step}}: a apărut soluția străină {{value}} și a rămas în răspuns — verificați DVA.",
+      "wrongComputation": "Greșeală de calcul în rândul {{step}}.",
+      "notSimplified": "Valoarea este corectă, dar răspunsul nu este adus la forma finală (simplificați).",
+      "wrongAnswer": "Răspunsul este greșit.",
+      "noFinalAnswer": "Lipsește răspunsul: scrieți soluțiile pe ultimul rând."
+    },
+    "diag0": {
+      "unparsed": "Răspunsul nu poate fi citit — verificați parantezele și semnele.",
+      "lostRoot": "Din răspuns lipsește o soluție.",
+      "extraRoot": "Răspunsul conține o soluție străină.",
+      "notSimplified": "Valoarea este corectă, dar răspunsul nu este adus la forma finală (simplificați).",
+      "wrongAnswer": "Răspunsul este greșit.",
+      "notEquivalent": "Răspunsul este greșit.",
+      "wrongComputation": "Răspunsul este greșit.",
+      "noFinalAnswer": "Lipsește răspunsul."
     }
   }
 }

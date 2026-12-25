@@ -1,9 +1,12 @@
 import type { Chunk, SubjectId } from '@/types'
 import { cosineSimilarity } from './cosine'
 import type { EmbeddingProvider } from './embeddings'
-import { lexicalScores, fuseRRF } from './lexical'
+import { lexicalScores, lexicalScoresByStems, fuseRRF, tokenize } from './lexical'
 import { defaultReranker, type Reranker } from './rerank'
 import { expandQueryForLexical } from './queryExpansion'
+import { isCrossScript, detectScript } from './queryLanguage'
+import { translateQueryTerms } from './termGlossary'
+import { OFF_TOPIC_GATED_SUBJECTS, offTopicVerdict } from './offTopicGate'
 
 export interface ScoredChunk {
   chunk: Chunk
@@ -51,6 +54,11 @@ export interface RetrievalResult {
    * pure functions leave it undefined.
    */
   synthetic?: boolean
+  /**
+   * True when the off-topic gate (offTopicGate.ts) set `insufficient`: the best
+   * textbook match was decent but the question is closer to an everyday request.
+   */
+  offTopic?: boolean
 }
 
 /**
@@ -107,6 +115,29 @@ export interface RetrieveOptions {
    * down even when the vector branch found the right chunk.
    */
   queryExpansionGlossary?: Map<string, Set<string>>
+  /**
+   * Skip the lexical branch when the query and the corpus are written in
+   * different scripts (ru question → ro/en textbook): BM25 has nothing to match
+   * there and only drags the fusion down — see queryLanguage.ts. Default true.
+   */
+  languageAwareFusion?: boolean
+  /**
+   * EXPERIMENTAL, default false. For a cross-script question (see
+   * languageAwareFusion), keep the lexical branch but feed it the question's
+   * terms translated through the ru→ro/en term glossary (termGlossary.ts) plus
+   * any Latin words the question already has. Measured 2026-12-14 on a
+   * pre-registered held-out set of 40 Russian questions (bge-m3): 32/40 found in
+   * the top 5 against 35/40 without it, so it stays off.
+   */
+  termGlossary?: boolean
+  /** Weight of the lexical rank in hybrid fusion (vector = 1). Default DEFAULT_LEXICAL_WEIGHT. */
+  lexicalWeight?: number
+  /**
+   * EXPERIMENTAL everyday-request off-topic gate (offTopicGate.ts). Default:
+   * on only for subjects in OFF_TOPIC_GATED_SUBJECTS, which is empty (D28:
+   * failed its pre-registered held-out check on student vocabulary questions).
+   */
+  offTopicGate?: boolean
 }
 
 // Tuned via `npm run eval:sweep` (see eval/sweep.ts). Hybrid + reranker keep
@@ -119,9 +150,16 @@ export const DEFAULT_TOP_K = 5
 // top similarity topped out at 0.395, while every genuine on-topic item started at
 // 0.441 — 0.15 let every off-topic query through with `insufficient=false`, silently
 // disabling the refusal safety net (measured via `npm run eval`, byLang/refusalAcc
-// breakdown). 0.42 sits in that gap with symmetric margin. Re-check with
+// breakdown). 0.42 sat in that gap with symmetric margin. Re-check with
 // `npm run eval:sweep` if the embedding model changes again.
-export const DEFAULT_MIN_SIMILARITY = 0.42
+// Raised to 0.46 on 2026-12-17 for whole-book packs (D27). Off-topic questions there reach
+// 0.32–0.57, so 0.42 flagged only ~55–62% of them. 0.46 was confirmed by a pre-registered
+// test on 80 student-style questions written from topic names (2 flagged, max allowed 4)
+// and 45 fresh off-topic questions (87% flagged, against 62% at 0.42). `insufficient` only
+// adds a warning banner; the answer is still shown.
+export const DEFAULT_MIN_SIMILARITY = 0.46
+// Weight of the lexical (BM25) rank in the hybrid RRF fusion; the vector rank weighs 1.
+export const DEFAULT_LEXICAL_WEIGHT = 1
 
 interface RankResult {
   results: ScoredChunk[]
@@ -158,10 +196,13 @@ export function rankHybrid(
   candidates: Chunk[],
   topK = DEFAULT_TOP_K,
   minSimilarity = DEFAULT_MIN_SIMILARITY,
+  /** Precomputed lexical scores (one per candidate); default BM25 on queryText. */
+  lexicalOverride?: number[],
+  lexicalWeight = DEFAULT_LEXICAL_WEIGHT,
 ): RankResult {
   if (candidates.length === 0) return { results: [], insufficient: true }
 
-  const lex = lexicalScores(queryText, candidates.map((c) => c.text))
+  const lex = lexicalOverride ?? lexicalScores(queryText, candidates.map((c) => c.text))
   const scoredAll = candidates.map((chunk, i) => ({
     chunk,
     similarity: cosineSimilarity(queryVec, chunk.embedding),
@@ -171,10 +212,15 @@ export function rankHybrid(
   const vecRanking = [...scoredAll]
     .sort((a, b) => b.similarity - a.similarity)
     .map((s) => s.chunk.id)
-  const lexRanking = [...scoredAll]
+  // Only chunks that actually share a term with the query get a lexical rank.
+  // Sorting the zero-score rest kept their pack order, and RRF then credited
+  // "comes early in the textbook" as lexical evidence — measured 2026-12-14:
+  // shuffling the chunk order of the same packs moved recall@5 by up to 0.12.
+  const lexRanking = scoredAll
+    .filter((s) => s.lexicalScore > 0)
     .sort((a, b) => b.lexicalScore - a.lexicalScore)
     .map((s) => s.chunk.id)
-  const fused = fuseRRF([vecRanking, lexRanking])
+  const fused = fuseRRF([vecRanking, lexRanking], 60, [1, lexicalWeight])
 
   const results = scoredAll
     .map((s) => ({ ...s, fusedScore: fused.get(s.chunk.id) ?? 0 }))
@@ -194,6 +240,23 @@ export function rankHybrid(
 }
 
 /**
+ * Lexical stems for a cross-script question: glossary translations into the
+ * book's language plus the Latin-script words the question already contains
+ * (`bun`, `Perfect Gerund`). Only for a Cyrillic question to a Latin-script book.
+ */
+function crossScriptStems(queryText: string, candidates: Chunk[]): string[] {
+  if (detectScript(queryText) !== 'cyrl') return []
+  const ro = candidates.filter((c) => c.language === 'ro').length
+  const en = candidates.filter((c) => c.language === 'en').length
+  const target = ro >= en ? 'ro' : 'en'
+  const latin = queryText
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2 && detectScript(w) === 'latn')
+    .flatMap((w) => tokenize(w))
+  return [...new Set([...translateQueryTerms(queryText, target), ...latin])]
+}
+
+/**
  * Default ranking pipeline: hybrid first stage (wider pool) → reranker → top-K.
  * Controlled by RetrieveOptions; both default to on.
  */
@@ -210,6 +273,7 @@ async function rankCandidates(
   const rerankTopN = options.rerankTopN ?? topK * 2
   const firstStageK = useRerank ? Math.max(topK, rerankTopN) : topK
   const reranker = options.reranker ?? defaultReranker
+  const lexicalWeight = options.lexicalWeight ?? DEFAULT_LEXICAL_WEIGHT
   // Expansion only feeds the lexical branch's own BM25 pass below; the
   // reranker (phrase containment / rewritten prompt context) always gets the
   // student's original wording, never the expanded one.
@@ -217,9 +281,19 @@ async function rankCandidates(
     ? expandQueryForLexical(queryText, options.queryExpansionGlossary)
     : queryText
 
-  const ranked = hybrid
-    ? rankHybrid(queryVec, lexicalQueryText, candidates, firstStageK, minSim)
-    : rankBySimilarity(queryVec, candidates, firstStageK, minSim)
+  const crossScript =
+    hybrid && (options.languageAwareFusion ?? true) && isCrossScript(queryText, candidates)
+  const stems = crossScript && (options.termGlossary ?? false) ? crossScriptStems(queryText, candidates) : []
+
+  let ranked: RankResult
+  if (!hybrid || (crossScript && stems.length === 0)) {
+    ranked = rankBySimilarity(queryVec, candidates, firstStageK, minSim)
+  } else if (crossScript) {
+    const lex = lexicalScoresByStems(stems, candidates.map((c) => c.text))
+    ranked = rankHybrid(queryVec, queryText, candidates, firstStageK, minSim, lex, lexicalWeight)
+  } else {
+    ranked = rankHybrid(queryVec, lexicalQueryText, candidates, firstStageK, minSim, undefined, lexicalWeight)
+  }
 
   let results = ranked.results
   if (useRerank) {
@@ -238,6 +312,24 @@ async function rankCandidates(
 }
 
 /**
+ * Off-topic gate on top of the similarity threshold (experimental, D28). Only runs
+ * when the result is not already insufficient and the subject is gated.
+ */
+async function gateOffTopic(
+  embedder: EmbeddingProvider,
+  queryVec: number[],
+  ranked: RankResult,
+  options: RetrieveOptions,
+): Promise<RankResult & { offTopic?: boolean }> {
+  const enabled = options.offTopicGate ?? OFF_TOPIC_GATED_SUBJECTS.has(options.subjectId)
+  if (!enabled || ranked.insufficient || ranked.results.length === 0) return ranked
+  const maxCos = ranked.results.reduce((m, r) => Math.max(m, r.similarity), -Infinity)
+  const verdict = await offTopicVerdict(embedder, queryVec, maxCos)
+  if (!verdict?.offTopic) return ranked
+  return { ...ranked, insufficient: true, offTopic: true }
+}
+
+/**
  * retrieveRelevantChunks(query, subjectId, topicId?, topK) — embeds the query,
  * filters candidates by subject (then optional topic), ranks by cosine
  * similarity and returns the top-K. The same EmbeddingProvider that produced
@@ -252,7 +344,12 @@ export async function retrieveRelevantChunks(
 ): Promise<RetrievalResult> {
   const candidates = await source.getChunks(options.subjectId, options.topicId, options.gradeLevel)
   const queryVec = await embedder.embed(query)
-  const { results, insufficient } = await rankCandidates(queryVec, query, candidates, options)
+  const { results, insufficient, offTopic } = await gateOffTopic(
+    embedder,
+    queryVec,
+    await rankCandidates(queryVec, query, candidates, options),
+    options,
+  )
   return {
     query,
     subjectId: options.subjectId,
@@ -260,6 +357,7 @@ export async function retrieveRelevantChunks(
     results,
     insufficient,
     embeddingModelId: embedder.modelId,
+    ...(offTopic ? { offTopic } : {}),
   }
 }
 
@@ -290,7 +388,12 @@ export async function retrieveOrDegrade(
       unavailable: true,
     }
   }
-  const { results, insufficient } = await rankCandidates(queryVec, query, candidates, options)
+  const { results, insufficient, offTopic } = await gateOffTopic(
+    embedder,
+    queryVec,
+    await rankCandidates(queryVec, query, candidates, options),
+    options,
+  )
   return {
     query,
     subjectId: options.subjectId,
@@ -298,5 +401,6 @@ export async function retrieveOrDegrade(
     results,
     insufficient,
     embeddingModelId: embedder.modelId,
+    ...(offTopic ? { offTopic } : {}),
   }
 }

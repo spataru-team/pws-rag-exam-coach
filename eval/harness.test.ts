@@ -173,3 +173,31 @@ describe('EXPECTED_PUBLIC_FALLBACK_SUBJECTS', () => {
     ])
   })
 })
+
+describe('runEvalHarness — per-grade packs', () => {
+  it('without <subject>.pack.json, merges the per-grade packs listed in index.json', async () => {
+    const bio9 = { ...bioChunk, id: 't-bio-c9', gradeLevel: 9, text: 'Mitochondria release energy from food in the cell.' }
+    const { packsDir, goldenDir, cleanup } = await scratch({
+      'index.json': {
+        schemaVersion: 2,
+        generatedAt: '2026-01-01T00:00:00.000Z',
+        packs: [7, 9].map((grade) => ({
+          subjectId: 'biology', grade, file: `biology-${grade}.pack.json`, chunkCount: 1, bytes: 1,
+          embeddingModel: 'deterministic-stub', embeddingDim: 1024,
+        })),
+      },
+      'biology-7.pack.json': pack('biology', [bioChunk]),
+      'biology-9.pack.json': pack('biology', [bio9]),
+      'chemistry.pack.json': pack('chemistry', [{ ...bioChunk, id: 't-chem-c1', subjectId: 'chemistry', topicId: 'chem-bonding', text: 'Oxidation is loss of electrons.' }]),
+    })
+    try {
+      const report = await runEvalHarness(CONFIG, { packsDir, goldenDir })
+      expect(report.partialCoverage).toBe(false)
+      expect(new Set(report.evaluatedSubjects)).toEqual(new Set(['biology', 'chemistry']))
+      const bio = report.results.find((r) => r.subjectId === 'biology')!
+      expect(bio.retrievedChunkIds).toEqual(expect.arrayContaining(['t-bio-c1', 't-bio-c9']))
+    } finally {
+      await cleanup()
+    }
+  })
+})

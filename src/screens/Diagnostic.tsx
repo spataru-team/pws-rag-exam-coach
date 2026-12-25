@@ -7,6 +7,7 @@ import { buildDiagnostic } from '@/learning'
 import { recordLearningEvent } from '@/services'
 import { useAppStore } from '@/app/store'
 import { localize } from '@/i18n/localize'
+import { topicsForStudent } from '@/learning/trajectory'
 
 export function Diagnostic() {
   const { t } = useTranslation()
@@ -15,7 +16,10 @@ export function Diagnostic() {
   const subject = profile ? getSubject(profile.currentSubjectId) : undefined
   const lang = profile?.interfaceLanguage ?? 'ru'
 
-  const items = useMemo(() => (subject ? buildDiagnostic(subject) : []), [subject])
+  const items = useMemo(
+    () => (subject && profile ? buildDiagnostic(subject, 6, topicsForStudent(subject, profile)) : []),
+    [subject, profile],
+  )
   const [index, setIndex] = useState(0)
   const [confidence, setConfidence] = useState(0.5)
   const [done, setDone] = useState(false)

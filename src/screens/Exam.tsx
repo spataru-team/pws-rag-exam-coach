@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import type { BaremResult, ExamAttempt, ExamFeedback } from '@/types'
-import { examPapersForSubject } from '@/data/exams'
+import { examPapersForStudent, examPapersForSubject } from '@/data/exams'
 import { gradeAttempt } from '@/services'
 import { examAttemptRepo } from '@/storage'
 import { useAppStore } from '@/app/store'
 import { newId, nowIso } from '@/app/ids'
 import { FigureList } from '@/components/FigureView'
+import { clearExamDraft, loadExamDraft, saveExamDraft } from '@/learning/examDraft'
+import { paperTitle } from '@/i18n/localize'
 
 type Phase = 'intro' | 'inprogress' | 'grading' | 'results'
 
@@ -25,9 +28,13 @@ export function Exam() {
   // student's curriculumProfile is known, prefer [0] of the profile-matching subset; if
   // that subset is empty (only the other track is registered so far), fall back to the
   // unfiltered [0] rather than showing "no paper" when one does technically exist.
+  // ?paper=ID (e.g. a module paper opened from "My path") wins when it belongs to the current
+  // subject; otherwise the student's grade picks the paper set (grade 10 → grade-10 papers).
+  const [params] = useSearchParams()
+  const requestedId = params.get('paper')
   const paper = profile
-    ? (examPapersForSubject(profile.currentSubjectId, profile.curriculumProfile)[0] ??
-      examPapersForSubject(profile.currentSubjectId)[0])
+    ? ((requestedId ? examPapersForSubject(profile.currentSubjectId).find((p) => p.id === requestedId) : undefined) ??
+      examPapersForStudent(profile.currentSubjectId, { grade: profile.grade, profile: profile.curriculumProfile })[0])
     : undefined
   const lang = profile?.interfaceLanguage ?? 'ru'
 
@@ -42,6 +49,7 @@ export function Exam() {
   const [feedback, setFeedback] = useState<ExamFeedback>({ clear: true, useful: true, comment: '' })
   const [feedbackSaved, setFeedbackSaved] = useState(false)
   const startRef = useRef<number>(0)
+  const timeoutSubmittedRef = useRef(false)
 
   async function submit() {
     if (!profile || !paper || submitting) return
@@ -68,6 +76,7 @@ export function Exam() {
         tabLeaves,
       }
       await examAttemptRepo.add(attempt)
+      clearExamDraft(profile.localId, paper.id)
       setSubmittedAttempt(attempt)
       setResults(graded.results)
       setTotalAwarded(graded.totalAwarded)
@@ -79,12 +88,53 @@ export function Exam() {
     }
   }
 
+  // Crash/refresh recovery: if an unfinished attempt for this paper exists, resume it with the
+  // original start time (the clock is not reset by reloading the page).
+  const profileId = profile?.localId
+  const paperId = paper?.id
+  useEffect(() => {
+    if (!profileId || !paperId || phase !== 'intro') return
+    const draft = loadExamDraft(profileId, paperId)
+    if (!draft) return
+    startRef.current = draft.startedAtMs
+    // Deferred so the restore isn't a synchronous setState inside the effect body.
+    const id = setTimeout(() => {
+      setAnswers(draft.answers)
+      setTabLeaves(draft.tabLeaves)
+      setElapsed(Math.floor((Date.now() - draft.startedAtMs) / 1000))
+      setPhase('inprogress')
+    }, 0)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId, paperId])
+
   useEffect(() => {
     if (phase !== 'inprogress') return
-    startRef.current = Date.now()
+    if (!startRef.current) startRef.current = Date.now()
     const id = setInterval(() => setElapsed(Math.floor((Date.now() - startRef.current) / 1000)), 1000)
     return () => clearInterval(id)
   }, [phase])
+
+  // Autosave every change while the exam is running.
+  useEffect(() => {
+    if (phase !== 'inprogress' || !profileId || !paperId || !startRef.current) return
+    saveExamDraft(profileId, paperId, { answers, startedAtMs: startRef.current, tabLeaves })
+  }, [answers, tabLeaves, phase, profileId, paperId])
+
+  // Time is up: submit automatically with whatever has been written.
+  const timeLimitSec = paper ? paper.timeLimitMin * 60 : 0
+  useEffect(() => {
+    if (phase !== 'inprogress' || submitting || !timeLimitSec || elapsed < timeLimitSec) return
+    // Only once: if grading then fails, the student retries with the Submit button instead of a
+    // tight automatic retry loop.
+    if (timeoutSubmittedRef.current) return
+    const id = setTimeout(() => {
+      timeoutSubmittedRef.current = true
+      void submit()
+    }, 0)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elapsed, phase, submitting, timeLimitSec])
 
   // Anti-cheat: browsers cannot block tab/app switching, but we can detect it.
   // Count each time the exam tab is hidden during the exam; the count is shown
@@ -124,17 +174,17 @@ export function Exam() {
     // Anti-cheat: block the right-click context menu across the exam screen.
     <div onContextMenu={(e) => e.preventDefault()}>
       <h1>{t('exam.title')}</h1>
-      <p className="muted">{paper.title}</p>
+      <p className="muted">{paperTitle(paper, lang)}</p>
 
       {phase === 'intro' && (
         <section className="card">
-          <p>{t('exam.intro', { points: paper.totalPoints, minutes: paper.timeLimitMin })}</p>
+          <p>{t(paper.source === 'model' ? 'exam.introModel' : 'exam.intro', { points: paper.totalPoints, minutes: paper.timeLimitMin })}</p>
           {paper.sourceText && (
             <details>
               <summary>{t('exam.readingText')}</summary>
               <p
               style={{ whiteSpace: 'pre-wrap' }}
-              lang="ro"
+              lang={paper.lang ?? 'ro'}
               // Anti-cheat: block copying the reading text out of the exam.
               onCopy={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
@@ -161,7 +211,7 @@ export function Exam() {
               <summary>{t('exam.readingText')}</summary>
               <p
               style={{ whiteSpace: 'pre-wrap' }}
-              lang="ro"
+              lang={paper.lang ?? 'ro'}
               // Anti-cheat: block copying the reading text out of the exam.
               onCopy={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
@@ -178,7 +228,7 @@ export function Exam() {
               <label htmlFor={`ans-${item.id}`} className="visually-hidden">{t('exam.yourAnswer')} {item.order}</label>
               <textarea
                 id={`ans-${item.id}`}
-                lang="ro"
+                lang={paper.lang ?? 'ro'}
                 spellCheck
                 value={answers[item.id] ?? ''}
                 onChange={(e) => setAnswers((a) => ({ ...a, [item.id]: e.target.value }))}
@@ -212,9 +262,9 @@ export function Exam() {
                 <FigureList assets={item.assets} lang={lang} />
                 {r.lowConfidence && <p className="muted">{t('exam.lowConfidence')}</p>}
                 {r.perCriterion.filter((c) => c.comment).map((c) => (
-                  <p key={c.id} style={{ margin: '0.2rem 0' }}>• {c.awarded}/{c.max} — {c.comment}</p>
+                  <p key={c.id} style={{ margin: '0.2rem 0' }}>• {c.awarded}/{c.max} — {c.commentKey ? t(c.commentKey, c.commentParams) : c.comment}</p>
                 ))}
-                {r.advice && <p><em>{t('exam.advice')}:</em> {r.advice}</p>}
+                {r.advice && <p><em>{t('exam.advice')}:</em> {r.adviceKey ? t(r.adviceKey) : r.advice}</p>}
               </section>
             )
           })}

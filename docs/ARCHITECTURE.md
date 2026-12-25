@@ -88,7 +88,7 @@ Screen (Practice)
   never a wider intermediate pool — computing it against a bigger pool let a
   coincidentally-similar chunk elsewhere in a 300+-chunk subject mask a
   genuinely off-topic query. `DEFAULT_MIN_SIMILARITY` (`src/rag/retrieve.ts`) is
-  tuned per embedding model (0.42 for bge-m3, was 0.15 for nomic-embed-text) —
+  tuned per embedding model (0.46 for bge-m3 since 2026-12, 0.42 before, 0.15 for nomic-embed-text) —
   recalibrate with `npm run eval:sweep` if the model changes; `npm run eval`'s
   `refusalAccuracy`/`byLang` breakdown is what catches a wrong threshold.
 - **Cross-language query expansion** (`src/rag/queryExpansion.ts`) feeds the

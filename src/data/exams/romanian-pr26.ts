@@ -12,6 +12,7 @@ export const romanianPr26: ExamPaper = {
   year: 2026,
   grade: 9,
   title: 'Pretestare — Fapte, nu vorbe (gimnaziu, alolingvi)',
+  titleI18n: { en: 'Pre-test — Romanian for minority-language schools (gymnasium)' },
   timeLimitMin: 120,
   totalPoints: 50,
   sourceText: `Fapte, nu vorbe

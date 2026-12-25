@@ -351,6 +351,7 @@ npm run build && npm run preview
 | `npm run dev` / `build` / `preview` | Vite + PWA |
 | `npm run typecheck` | strict `tsc -b` |
 | `npm test` | Vitest unit tests |
+| `npm run e2e` | Playwright end-to-end scenarios on desktop and phone (builds and serves the app; run `npx playwright install chromium` once) |
 | `npm run seed` | (re)generate subject packs (public / production) |
 | `npm run seed:demo` | seed + synthetic demo corpora for the 3 empty subjects |
 | `npm run eval` / `eval:ci` | retrieval evaluation harness / deterministic CI gate |

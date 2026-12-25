@@ -1,0 +1,105 @@
+import type { QuickItem } from '@/types'
+
+/**
+ * Romanian (alolingvi) grade 10, unit 4 "Mediul cultural" — quick items.
+ * Written from the textbook ctice 711 (Știința, 2026); `source.page` = printed page.
+ * Grammar follows the textbook's tables: noun formation p. 207–208, possessive and
+ * demonstrative article p. 210, prepositions p. 215–216, adverbs p. 230,
+ * multiplicative numeral p. 250–251.
+ */
+const b = { subjectId: 'romanian', status: 'approved', lang: 'ro' } as const
+const T = (n: number) => `ro10-m4-t${n}`
+
+export const romanian10M4Items: QuickItem[] = [
+  // t1 Patrie și patriotism (p. 192–211)
+  { ...b, id: 'r10m4-t1-1', topicId: T(1), difficulty: 'intermediate', type: 'match', source: { page: 207 },
+    prompt: 'Cum este format fiecare substantiv?',
+    left: ['bunătate', 'străbunic', 'pază (de la „a păzi”)', 'floarea-soarelui', 'binele'],
+    right: ['derivare cu sufix', 'derivare cu prefix', 'derivare regresivă', 'compunere', 'conversiune'],
+    pairs: [0, 1, 2, 3, 4] },
+  { ...b, id: 'r10m4-t1-2', topicId: T(1), difficulty: 'basic', type: 'multi', source: { page: 208 },
+    prompt: 'Care substantive sunt compuse? Alege toate variantele corecte.',
+    options: ['zgârie-nori', 'prim-ministru', 'untdelemn', 'stejar', 'luptă'], correct: [0, 1, 2] },
+  { ...b, id: 'r10m4-t1-3', topicId: T(1), difficulty: 'intermediate', type: 'cloze', source: { page: 210 }, strictDiacritics: true,
+    prompt: 'Completează cu articolul posesiv (genitival) potrivit.',
+    text: 'codrul ___ Moldovei; sabia ___ viteazului; codrii ___ Moldovei; săbiile ___ viteazului',
+    blanks: [{ accepted: ['al'] }, { accepted: ['a'] }, { accepted: ['ai'] }, { accepted: ['ale'] }] },
+  { ...b, id: 'r10m4-t1-4', topicId: T(1), difficulty: 'basic', type: 'mcq', source: { page: 195 },
+    prompt: 'Unde trăiește bătrânul Dan din poemul „Dan, căpitan de plai”?',
+    options: ['într-o peșteră de stâncă, pe un munte', 'într-un sat de lângă Nistru', 'la curtea domnitorului', 'într-o mânăstire'], correct: 0 },
+  { ...b, id: 'r10m4-t1-5', topicId: T(1), difficulty: 'basic', type: 'mcq', source: { page: 194 },
+    prompt: 'Cine este autorul poemului „Dan, căpitan de plai”?',
+    options: ['Vasile Alecsandri', 'George Coșbuc', 'Mihai Eminescu', 'Alecu Russo'], correct: 0 },
+  { ...b, id: 'r10m4-t1-6', topicId: T(1), difficulty: 'intermediate', type: 'mcq', source: { page: 203 },
+    prompt: 'Ce revistă a întemeiat George Coșbuc în 1894, împreună cu Ioan Slavici și Ion Luca Caragiale?',
+    options: ['„Vatra”', '„Tribuna”', '„Sămănătorul”', '„Convorbiri literare”'], correct: 0 },
+
+  // t2 Locuri memorabile (p. 212–222)
+  { ...b, id: 'r10m4-t2-1', topicId: T(2), difficulty: 'intermediate', type: 'match', source: { page: 215 },
+    prompt: 'Stabilește structura prepoziției.',
+    left: ['cu', 'de lângă', 'în fața'],
+    right: ['simplă', 'compusă', 'locuțiune prepozițională'],
+    pairs: [0, 1, 2] },
+  { ...b, id: 'r10m4-t2-2', topicId: T(2), difficulty: 'advanced', type: 'multi', source: { page: 216 },
+    prompt: 'Care prepoziții cer cazul dativ? Alege toate variantele corecte.',
+    options: ['datorită', 'grație', 'conform', 'asupra', 'împotriva'], correct: [0, 1, 2] },
+  { ...b, id: 'r10m4-t2-3', topicId: T(2), difficulty: 'intermediate', type: 'match', source: { page: 217 },
+    prompt: 'Ce raport exprimă prepoziția „de”?',
+    left: ['bijuterie de argint', 'spațiu de depozitat', 'partea de sud'],
+    right: ['materia', 'destinația', 'spațiul'],
+    pairs: [0, 1, 2] },
+  { ...b, id: 'r10m4-t2-4', topicId: T(2), difficulty: 'basic', type: 'mcq', source: { page: 213 },
+    prompt: 'Câte movile sunt, de fapt, la Suta de Movile, conform textului?',
+    options: ['peste 3 500', 'exact 100', 'aproximativ 300', 'peste 10 000'], correct: 0 },
+  { ...b, id: 'r10m4-t2-5', topicId: T(2), difficulty: 'intermediate', type: 'mcq', source: { page: 213 },
+    prompt: 'Ce susține geograful Arcadie Capcelea despre originea Sutei de Movile?',
+    options: ['este o alunecare de pământ', 'sunt recife ale Mării Sarmatice', 'sunt movile funerare', 'sunt urme de vulcani'], correct: 0 },
+
+  // t3 Parcuri și monumente (p. 223–233)
+  { ...b, id: 'r10m4-t3-1', topicId: T(3), difficulty: 'basic', type: 'match', source: { page: 230 },
+    prompt: 'Stabilește felul adverbului.',
+    left: ['acolo', 'mâine', 'repede'],
+    right: ['de loc', 'de timp', 'de mod'],
+    pairs: [0, 1, 2] },
+  { ...b, id: 'r10m4-t3-2', topicId: T(3), difficulty: 'intermediate', type: 'match', source: { page: 232 },
+    prompt: 'Stabilește gradul de comparație al adverbului.',
+    left: ['mai mult', 'la fel de mult', 'mai puțin'],
+    right: ['comparativ de superioritate', 'comparativ de egalitate', 'comparativ de inferioritate'],
+    pairs: [0, 1, 2] },
+  { ...b, id: 'r10m4-t3-3', topicId: T(3), difficulty: 'intermediate', type: 'multi', source: { page: 230 },
+    prompt: 'Care sunt locuțiuni adverbiale? Alege toate variantele corecte.',
+    options: ['din când în când', 'în zadar', 'peste tot', 'aici', 'repede'], correct: [0, 1, 2] },
+  { ...b, id: 'r10m4-t3-4', topicId: T(3), difficulty: 'basic', type: 'mcq', source: { page: 227 },
+    prompt: 'În ce an au fost construite Porțile Sfinte (Arcul de Triumf) din Chișinău?',
+    options: ['1840', '1836', '1904', '1918'], correct: 0 },
+  { ...b, id: 'r10m4-t3-5', topicId: T(3), difficulty: 'intermediate', type: 'mcq', source: { page: 227 },
+    prompt: 'Cine a proiectat Porțile Sfinte din Chișinău?',
+    options: ['arhitectul Luca Zaușchevici', 'arhitectul I. Vladislavski-Podalko', 'Andrei Pommer', 'Dimitrie Sulima'], correct: 0 },
+  { ...b, id: 'r10m4-t3-6', topicId: T(3), difficulty: 'basic', type: 'mcq', source: { page: 230 },
+    prompt: 'În ce raion se află Parcul Țaul?',
+    options: ['Dondușeni', 'Orhei', 'Cimișlia', 'Râșcani'], correct: 0 },
+
+  // t4 Nume care au creat valori (p. 234–255)
+  { ...b, id: 'r10m4-t4-1', topicId: T(4), difficulty: 'basic', type: 'match', source: { page: 251 },
+    prompt: 'Formează numeralul multiplicativ.',
+    left: ['doi', 'trei', 'zece', 'sută'],
+    right: ['îndoit', 'întreit', 'înzecit', 'însutit'],
+    pairs: [0, 1, 2, 3] },
+  { ...b, id: 'r10m4-t4-2', topicId: T(4), difficulty: 'intermediate', type: 'match', source: { page: 250 },
+    prompt: 'Ce valoare are numeralul multiplicativ subliniat?',
+    left: ['Îndoitul acestei sume va fi suficient.', 'Venitul întreit se impozitează corespunzător.', 'Vei munci îndoit.'],
+    right: ['substantivală', 'adjectivală', 'adverbială'],
+    pairs: [0, 1, 2] },
+  { ...b, id: 'r10m4-t4-3', topicId: T(4), difficulty: 'basic', type: 'mcq', source: { page: 234 },
+    prompt: 'La ce dată s-a născut compozitorul Eugen Doga („Alt fel de CV”)?',
+    options: ['1 martie 1937', '10 februarie 1910', '15 iulie 1948', '20 septembrie 1866'], correct: 0 },
+  { ...b, id: 'r10m4-t4-4', topicId: T(4), difficulty: 'intermediate', type: 'mcq', source: { page: 243 },
+    prompt: 'În ce rol a debutat Maria Cebotari pe scena din Dresda în 1931?',
+    options: ['Mimi din „Boema” de Puccini', 'Salomeea de Richard Strauss', 'Carmen de Bizet', 'Tosca de Puccini'], correct: 0 },
+  { ...b, id: 'r10m4-t4-5', topicId: T(4), difficulty: 'basic', type: 'mcq', source: { page: 243 },
+    prompt: 'Cum a fost numită Maria Cebotari de compatrioții basarabeni?',
+    options: ['„Privighetoarea Moldovei”', '„Domnița Cebo”', '„Starul Cinematografiei”', '„Vocea Dresdei”'], correct: 0 },
+  { ...b, id: 'r10m4-t4-6', topicId: T(4), difficulty: 'intermediate', type: 'mcq', source: { page: 248 },
+    prompt: 'Ce înseamnă „a fi actor”, potrivit lui Mihai Volontir?',
+    options: ['a fi om, în primul rând, un om de omenie', 'a fi celebru', 'a juca multe roluri în filme', 'a fi mereu pe scenă'], correct: 0 },
+]

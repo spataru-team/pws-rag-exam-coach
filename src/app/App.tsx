@@ -17,6 +17,7 @@ import {
   Rescue,
   MyPath,
   Check,
+  MathHelp,
 } from '@/screens'
 
 const router = createBrowserRouter([
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
       { index: true, element: <Dashboard /> },
       { path: 'path', element: <MyPath /> },
       { path: 'check', element: <Check /> },
+      { path: 'math-help', element: <MathHelp /> },
       { path: 'diagnostic', element: <Diagnostic /> },
       { path: 'practice', element: <Practice /> },
       { path: 'exam', element: <Exam /> },

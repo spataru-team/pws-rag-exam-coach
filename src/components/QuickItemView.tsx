@@ -5,6 +5,7 @@ import { orderShuffle } from '@/learning/quickGrader'
 import { MapHotspot } from './MapHotspot'
 import { MathInput } from './math/MathInput'
 import { MathText } from './math/MathText'
+import { MathReadStatus } from './math/MathReadStatus'
 
 interface Props {
   item: QuickItem
@@ -13,10 +14,12 @@ interface Props {
   onChange: (r: QuickResponse) => void
   /** After submission: shows the verdict and the correct answer, inputs locked. */
   result?: QuickResult
+  /** The formula reader has loaded: show whether the notation is read while the student types. */
+  readable?: boolean
 }
 
 /** Renders one quick item of any type and reports the student's response. Keyboard-accessible. */
-export function QuickItemView({ item, index, response, onChange, result }: Props) {
+export function QuickItemView({ item, index, response, onChange, result, readable }: Props) {
   const { t } = useTranslation()
   const locked = result !== undefined
   const name = `q-${item.id}`
@@ -159,6 +162,7 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
       {item.type === 'math' && (
         <>
           {item.answer.kind === 'roots' && <p className="muted" style={{ margin: '0.2rem 0' }}>{t('check.rootsHint')}</p>}
+          {item.answer.kind === 'interval' && <p className="muted" style={{ margin: '0.2rem 0' }}>{t('check.intervalHint')}</p>}
           <MathInput
             label={t('check.mathAnswer')}
             value={typeof response === 'string' ? response : ''}
@@ -177,6 +181,8 @@ export function QuickItemView({ item, index, response, onChange, result }: Props
           badLine={result?.diagnosis && result.diagnosis.step > 0 ? result.diagnosis.step : undefined}
         />
       )}
+
+      {isMath && readable && !locked && <MathReadStatus item={item} response={response} />}
 
       {result && (
         <p role="status" className={result.correct ? '' : 'warning'} style={{ marginTop: '0.6rem' }}>

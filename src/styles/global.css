@@ -291,3 +291,8 @@ textarea {
   cursor: pointer;
   box-shadow: var(--shadow);
 }
+
+/* MathLive's own menu button: its items are switched off in configureField. */
+math-field::part(menu-toggle) {
+  display: none;
+}

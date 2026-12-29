@@ -213,3 +213,38 @@ describe('worked solutions: the first faulty line', () => {
     expect(gradeMathSteps(num, ['\\log_2 28', '3']).diagnosis).toMatchObject({ step: 1, kind: 'notEquivalent' })
   })
 })
+
+describe('spellings students really type (values as MathLive returns them)', () => {
+  const two: MathAnswer = { kind: 'roots', values: ['2', '3'] }
+  const pm: MathAnswer = { kind: 'roots', values: ['-3', '3'] }
+  it('reads Cyrillic look-alikes of a Russian keyboard', () => {
+    expect(score(two, 'х=2;х=3')).toBe(1)
+    expect(score({ kind: 'expression', value: 'x^2' }, 'х^2')).toBe(1)
+    expect(score({ kind: 'interval', value: '(2;+\\infty)' }, 'х>2')).toBe(1)
+    expect(score({ kind: 'antiderivative', value: '\\sin x' }, '\\sin x+С')).toBe(1)
+  })
+  it('reads x1, "или", "и", "sau" and "нет корней" without spaces', () => {
+    for (const s of ['x1=2;x2=3', 'х1=2;х2=3', 'x=2илиx=3', 'x=2иx=3', 'x=2saux=3', 'x=2șix=3', 'x=2\\land x=3']) expect(score(two, s), s).toBe(1)
+    expect(score({ kind: 'roots', values: [] }, 'неткорней')).toBe(1)
+    expect(score({ kind: 'interval', value: '(-\\infty;1)\\cup(3;+\\infty)' }, 'х<1илих>3')).toBe(1)
+  })
+  it('expands ± into both roots, and a wrong ± stays wrong', () => {
+    for (const s of ['x=\\pm3', '\\pm3', 'x=±3', 'x_{1{,}2}=\\pm3', '\\left\\lbrace\\pm3\\right\\rbrace']) expect(score(pm, s), s).toBe(1)
+    expect(score({ kind: 'roots', values: ['1+\\sqrt{2}', '1-\\sqrt{2}'] }, 'x=1\\pm\\sqrt2')).toBe(1)
+    expect(diag(two, 'x=\\pm2')).toBe('lostRoot')
+    expect(diag({ kind: 'roots', values: ['3'] }, 'x=\\pm3')).toBe('extraRoot')
+  })
+  it('reads tg, ctg, a pasted √ and a doubled log subscript', () => {
+    expect(score({ kind: 'antiderivative', value: '-\\cot x' }, '-\\operatorname{\\mathrm{ctg}}x+C')).toBe(1)
+    expect(score({ kind: 'number', value: '3\\sqrt{2}' }, '3\\surd2')).toBe(1)
+    expect(score({ kind: 'number', value: '\\log_2 3' }, '\\log_{_2}3')).toBe(1)
+  })
+  it('2,3 is one number, never guessed to be two roots', () => {
+    expect(readRootList('2{,}3')).toEqual([2.3])
+  })
+  it('an unsolved equation is a missing answer; unknown words are unreadable', () => {
+    expect(diag(two, 'x^2=9')).toBe('noFinalAnswer')
+    expect(diag(two, 'не знаю')).toBe('unparsed')
+    expect(diag({ kind: 'number', value: '3' }, 'три')).toBe('unparsed')
+  })
+})

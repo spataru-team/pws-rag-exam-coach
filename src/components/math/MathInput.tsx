@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MathfieldElement } from 'mathlive'
-import { loadMathLive, mathLiveEnabled } from './mathlive'
+import { configureField, loadMathLive, mathLiveEnabled } from './mathlive'
 
 interface Props {
   value: string
@@ -28,18 +28,19 @@ export function MathInput({ value, onChange, label, disabled }: Props) {
   useEffect(() => {
     if (!mathLiveEnabled()) return
     let cancelled = false
+    let cleanup: (() => void) | undefined
     loadMathLive()
       .then((m) => {
         if (cancelled || !host.current) return
         const mf = new m.MathfieldElement()
         mf.mathVirtualKeyboardPolicy = 'auto'
-        mf.smartFence = true
         mf.setAttribute('aria-label', label)
         mf.style.width = '100%'
         mf.style.fontSize = '1.25rem'
         mf.value = initial.current
         mf.addEventListener('input', () => onChangeRef.current(mf.value))
         host.current.appendChild(mf)
+        cleanup = configureField(mf)
         field.current = mf
         setReady(true)
       })
@@ -48,6 +49,7 @@ export function MathInput({ value, onChange, label, disabled }: Props) {
       })
     return () => {
       cancelled = true
+      cleanup?.()
       field.current?.remove()
       field.current = null
     }

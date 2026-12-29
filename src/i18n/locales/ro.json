@@ -381,7 +381,32 @@
       "wrongAnswer": "Răspunsul este greșit.",
       "notEquivalent": "Răspunsul este greșit.",
       "wrongComputation": "Răspunsul este greșit.",
-      "noFinalAnswer": "Lipsește răspunsul."
-    }
+      "noFinalAnswer": "Răspunsul nu este terminat: scrieți rădăcinile, de exemplu x = 2."
+    },
+    "intervalHint": "Scrieți un interval: (2; +∞), [1; 3) ∪ (5; +∞) — sau o inegalitate: x > 2.",
+    "unreadable": "Nu s-a putut citi răspunsul la sarcinile: {{list}}. Corectați-l — nu se consideră greșeală.",
+    "submitAnyway": "Trimite așa cum este",
+    "notCounted": "nu s-a luat în calcul: un răspuns nu a putut fi citit",
+    "readFail": "Încă nu pot citi: verificați parantezele, locurile goale și semnele.",
+    "readLineFail": "Rândul {{step}}: încă nu pot citi.",
+    "readRoots": "Rădăcini citite: {{n}}."
+  },
+  "mathHelp": {
+    "link": "Cum se introduc formulele",
+    "title": "Cum se introduc formulele",
+    "intro": "Atingeți câmpul de răspuns. Pe telefon se deschide tastatura de formule, la calculator puteți tasta.",
+    "colWant": "Aveți nevoie de",
+    "colType": "La calculator",
+    "colPhone": "Pe telefon",
+    "move": "Ieșiți din fracție, putere, radical sau baza logaritmului cu săgeata →.",
+    "layout": "Tastatura rusă nu are semnele ^ și |. Treceți la cea engleză sau apăsați pictograma tastaturii din câmp. Litera rusă «х» se citește ca x.",
+    "roots": "Separați rădăcinile prin punct și virgulă. Virgula este semn zecimal: 2,3 este un singur număr.",
+    "tryTitle": "Exersați",
+    "tryIntro": "Introduceți ceea ce vedeți. Aici nu se dau note.",
+    "ok": "Gata, răspunsul a fost citit corect.",
+    "notYet": "Încă diferă de model.",
+    "field": "Câmpul {{n}}",
+    "done": "Introduse: {{n}} din {{max}}",
+    "tab": "fila f(x)"
   }
 }

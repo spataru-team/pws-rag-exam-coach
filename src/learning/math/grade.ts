@@ -44,10 +44,33 @@ function keyNode(latex: string): MathNode {
 
 /* ------------------------------------------------------------ root lists */
 
+/**
+ * Spellings students use for a list of roots, rewritten to the plain one: "x1 = 2" → x_1,
+ * "x = 2 и x = 3" → a list, "x = 1 ± √2" and "x_{1,2} = ±3" → both roots.
+ */
+function prepareRootList(input: string, variable: string): string {
+  let s = stripLead(input)
+    .replace(/(?<![\\a-zA-Zа-яА-Я])(и|și|şi)(?![а-яА-Яa-zA-Z]{2})/g, ';')
+    .replace(/\\land(?![a-z])/g, ';')
+  // "х" of a Russian keyboard counts as the variable x here as well.
+  const v = variable === 'x' ? '[xх]' : variable
+  s = s.replace(new RegExp(`(?<![\\\\a-zA-Z_])${v}(\\d)(?=\\s*=)`, 'g'), `${variable}_$1`)
+  s = s.replace(new RegExp(`${v}_\\{1\\s*(?:\\{,\\}|,|;)\\s*2\\}`, 'g'), variable)
+  if (!/\\pm(?![a-z])|±/.test(s)) return s
+  return s
+    .split(';')
+    .flatMap((part) => {
+      if (!/\\pm(?![a-z])|±/.test(part)) return [part]
+      const plus = part.replace(/(^|[=({])\s*(?:\\pm(?![a-z])|±)/g, '$1').replace(/\\pm(?![a-z])|±/g, '+')
+      return [plus, part.replace(/\\pm(?![a-z])|±/g, '-')]
+    })
+    .join(';')
+}
+
 /** "x = 2 ∨ x = 3", "x_1 = 2; x_2 = 3", "{2; 3}", "x ∈ {2; 3}", "∅" → numbers; undefined = not a root list. */
 export function readRootList(input: string, variable = UNKNOWN): number[] | undefined {
-  const s = stripLead(input)
-  if (/^(\\varnothing|\\emptyset|∅|\\\{\\\})$/.test(s.replace(/\s+/g, '')) || /нет (корней|решений)|nu are (soluții|rădăcini)|no (roots|solutions)/i.test(s)) {
+  const s = prepareRootList(input, variable)
+  if (/^(\\varnothing|\\emptyset|∅|\\\{\\\})$/.test(s.replace(/\s+/g, '')) || /нет\s*(корней|решений)|nu\s*are\s*(soluții|rădăcini)|no\s*(roots|solutions)/i.test(s)) {
     return []
   }
   const n = tryParseMath(s.replace(new RegExp(`^${variable}\\s*\\\\in\\s*`), ''))
@@ -78,7 +101,7 @@ export function readRootList(input: string, variable = UNKNOWN): number[] | unde
 
 /** Constant nodes of a root list, for form checks ("x = log₂8" is not final). */
 function rootListNodes(input: string, variable = UNKNOWN): MathNode[] {
-  const n = tryParseMath(stripLead(input).replace(new RegExp(`^${variable}\\s*\\\\in\\s*`), ''))
+  const n = tryParseMath(prepareRootList(input, variable).replace(new RegExp(`^${variable}\\s*\\\\in\\s*`), ''))
   const out: MathNode[] = []
   const visit = (x: MathNode) => {
     x = unwrap(x)
@@ -138,7 +161,8 @@ export function gradeFinal(answer: MathAnswer, input: string): MathGrade {
       case 'roots': {
         const variable = answer.variable ?? UNKNOWN
         const got = readRootList(raw, variable)
-        if (got === undefined) return fail('unparsed')
+        // A readable equation that is not solved is a missing answer, not an input problem.
+        if (got === undefined) return fail(tryParseMath(raw) === undefined ? 'unparsed' : 'noFinalAnswer')
         const want = answer.values.map((v) => evalSafe(keyNode(v), {}))
         if (!sameNumberSet(got, want)) {
           const lost = want.find((w) => !got.some((g) => close(g, w, 1e-6)))

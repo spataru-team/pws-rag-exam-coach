@@ -35,19 +35,28 @@ export const MAX_INPUT = 400
 
 const FUNCS = ['arcsin', 'arccos', 'arctan', 'arcctg', 'arctg', 'sin', 'cos', 'tan', 'cot', 'ctg', 'tg', 'ln', 'lg', 'log', 'sqrt', 'exp']
 
+/** Letters of a Russian keyboard that look like the Latin ones used in formulas: "х = 2" means x = 2. */
+const LOOKALIKES: Record<string, string> = { х: 'x', Х: 'X', с: 'c', С: 'C', е: 'e', а: 'a', о: 'o', у: 'y', р: 'p', к: 'k' }
+const CYRILLIC_LOOKALIKE = new RegExp(`[${Object.keys(LOOKALIKES).join('')}]`, 'g')
+
 /**
  * Makes student input readable by the LaTeX reader: decimal comma, Russian trig names,
  * plain-text function names typed without a backslash, unicode operators.
  */
 export function normalizeLatex(input: string): string {
   let s = input.normalize('NFC').trim()
+  s = s.replace(/или|sau/g, '\\lor ') // MathLive drops the spaces around words
+  s = s.replace(CYRILLIC_LOOKALIKE, (c) => LOOKALIKES[c]!)
   s = s.replace(/\{,\}/g, '.') // MathLive's decimal comma
   // MathLive spells some delimiters as commands.
   s = s.replace(/\\lbrack(?![a-z])/g, '[').replace(/\\rbrack(?![a-z])/g, ']')
   s = s.replace(/\\lparen(?![a-z])/g, '(').replace(/\\rparen(?![a-z])/g, ')')
   s = s.replace(/\\lbrace(?![a-z])/g, '\\{').replace(/\\rbrace(?![a-z])/g, '\\}')
   s = s.replace(/(\d),(\d)/g, '$1.$2') // typed decimal comma
+  s = s.replace(/\\operatorname\{\\mathrm\{([a-z]+)\}\}/g, '\\$1 ')
   s = s.replace(/\\operatorname\{([a-z]+)\}/g, '\\$1 ')
+  s = s.replace(/\\surd(?![a-z])/g, '\\sqrt ') // what MathLive makes of a pasted "√"
+  s = s.replace(/\\log_\{_\{?([^{}]+)\}?\}/g, '\\log_{$1}') // "log" already opens the base; "_" typed again
   s = s.replace(/\\mathrm\{e\}/g, 'e')
   s = s.replace(/\\[dt]frac/g, '\\frac')
   s = s.replace(/[−–]/g, '-').replace(/[·×]/g, '\\cdot ').replace(/\\times/g, '\\cdot ')
@@ -99,7 +108,9 @@ function toNode(raw: unknown): MathNode {
 export function parseMath(input: string): MathNode {
   if (!rawParse) throw new MathParseError('parser not loaded')
   if (!input.trim() || input.length > MAX_INPUT) throw new MathParseError('empty or too long')
-  return toNode(rawParse(normalizeLatex(input)))
+  const latex = normalizeLatex(input)
+  if (/[\u0400-\u04FF]/.test(latex)) throw new MathParseError('Cyrillic text')
+  return toNode(rawParse(latex))
 }
 
 /** parseMath that returns undefined instead of throwing. */

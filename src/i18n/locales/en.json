@@ -381,7 +381,32 @@
       "wrongAnswer": "The answer is wrong.",
       "notEquivalent": "The answer is wrong.",
       "wrongComputation": "The answer is wrong.",
-      "noFinalAnswer": "No answer."
-    }
+      "noFinalAnswer": "The answer is not finished: write the roots themselves, for example x = 2."
+    },
+    "intervalHint": "Write an interval: (2; +∞), [1; 3) ∪ (5; +∞) — or an inequality: x > 2.",
+    "unreadable": "Could not read the entry in tasks: {{list}}. Please fix it — this does not count as a mistake.",
+    "submitAnyway": "Submit as it is",
+    "notCounted": "not counted: an entry could not be read",
+    "readFail": "Cannot read this yet: check brackets, empty boxes and signs.",
+    "readLineFail": "Line {{step}}: cannot read this yet.",
+    "readRoots": "Roots read: {{n}}."
+  },
+  "mathHelp": {
+    "link": "How to type formulas",
+    "title": "How to type formulas",
+    "intro": "Tap the answer field. A formula keyboard opens on a phone; on a computer you can type.",
+    "colWant": "You need",
+    "colType": "On a computer",
+    "colPhone": "On a phone",
+    "move": "Leave a fraction, power, root or logarithm base with the → arrow.",
+    "layout": "A Russian keyboard layout has no ^ and |. Switch to English or press the keyboard icon in the field. The Russian letter «х» is read as x.",
+    "roots": "Separate roots with a semicolon. A comma is a decimal sign: 2,3 is one number.",
+    "tryTitle": "Try it",
+    "tryIntro": "Type what you see. Nothing is graded here.",
+    "ok": "Done, the entry is read correctly.",
+    "notYet": "Not the same as the sample yet.",
+    "field": "Field {{n}}",
+    "done": "Typed: {{n}} of {{max}}",
+    "tab": "f(x) tab"
   }
 }

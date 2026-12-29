@@ -64,4 +64,21 @@ describe('Check screen', () => {
     renderAt('/check?topic=hist10-m99-t1') // no such topic in the bank
     expect(screen.getByText(t('check.noItems'))).toBeInTheDocument()
   })
+
+  it('an unreadable formula stops the submit once; sent anyway, it leaves the mastery alone', async () => {
+    useAppStore.setState({ profile: { ...profile, currentSubjectId: 'math', curriculumProfile: 'real' } })
+    renderAt('/check?topic=math10-m7-t2')
+    const field = screen.getAllByRole('textbox')[0]!
+    fireEvent.change(field, { target: { value: '\\frac{' } })
+    fireEvent.click(screen.getByRole('button', { name: t('check.submit') }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(recordLearningEvent).not.toHaveBeenCalled()
+    // Editing the entry withdraws the warning; a readable wrong answer is recorded as usual.
+    fireEvent.change(field, { target: { value: '\\sqrt{' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: t('check.submit') }))
+    fireEvent.click(await screen.findByRole('button', { name: t('check.submitAnyway') }))
+    expect(await screen.findByText(new RegExp(t('check.notCounted')))).toBeInTheDocument()
+    expect(recordLearningEvent).not.toHaveBeenCalled()
+  })
 })

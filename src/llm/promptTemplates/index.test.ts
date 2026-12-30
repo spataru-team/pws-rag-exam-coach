@@ -8,7 +8,10 @@ describe('buildFeedbackPrompt', () => {
   it('asks to compare a student answer before the verdict and forbids praising a wrong one', () => {
     const t = task({ studentAnswer: 'S = ab sin C' })
     expect(t.indexOf('compare')).toBeLessThan(t.indexOf('not correct yet'))
-    expect(t).toContain('Never call such an answer correct')
+    expect(t).toContain('never call it correct')
+  })
+  it('does not count an omission around a right statement as a mistake', () => {
+    expect(task({ studentAnswer: 'x' })).toContain('is not a mistake: the answer is correct')
   })
   it('gives no verdict task without an answer, and only a hint when asked', () => {
     expect(task({})).not.toContain('student answer, addressing')

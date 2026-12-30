@@ -1,6 +1,6 @@
 {
   "sourceUrl": "https://ctice.gov.md/?page_id=447",
-  "fetchedAt": "2026-08-23T21:18:01.218Z",
+  "fetchedAt": "2026-12-30T10:22:29.902Z",
   "entries": [
     {
       "id": "688",
@@ -1030,13 +1030,24 @@
       "url": "https://ctice.md:1443/public/download.php?id=62"
     },
     {
-      "id": "138",
+      "id": "714",
       "grade": 5,
       "subject": "russian",
-      "subjectRaw": "Limba si literatura rusa",
+      "subjectRaw": "Limba si literatura rusa, Partea 1",
       "language": "unknown",
-      "filename": "Limba si literatura rusa.pdf",
-      "url": "https://ctice.md:1443/public/download.php?id=138"
+      "year": 2026,
+      "filename": "Limba si literatura rusa, Partea 1 (a. 2026).pdf",
+      "url": "https://ctice.md:1443/public/download.php?id=714"
+    },
+    {
+      "id": "715",
+      "grade": 5,
+      "subject": "russian",
+      "subjectRaw": "Limba si literatura rusa, Partea 2",
+      "language": "unknown",
+      "year": 2026,
+      "filename": "Limba si literatura rusa, Partea 2 (a. 2026).pdf",
+      "url": "https://ctice.md:1443/public/download.php?id=715"
     },
     {
       "id": "429",
@@ -1329,14 +1340,14 @@
       "url": "https://ctice.md:1443/public/download.php?id=365"
     },
     {
-      "id": "162",
+      "id": "716",
       "grade": 6,
       "subject": "russian",
       "subjectRaw": "Limba si literatura rusa",
       "language": "unknown",
-      "year": 2017,
-      "filename": "Limba si literatura rusa (a. 2017).pdf",
-      "url": "https://ctice.md:1443/public/download.php?id=162"
+      "year": 2026,
+      "filename": "Limba si literatura rusa (a. 2026).pdf",
+      "url": "https://ctice.md:1443/public/download.php?id=716"
     },
     {
       "id": "632",
@@ -2183,16 +2194,6 @@
       "url": "https://ctice.md:1443/public/download.php?id=564"
     },
     {
-      "id": "652",
-      "grade": 9,
-      "subject": "russian-as-foreign-language",
-      "subjectRaw": "Limba rusa",
-      "language": "ru",
-      "year": 2024,
-      "filename": "Limba rusa (a. 2024).pdf",
-      "url": "https://ctice.md:1443/public/download.php?id=652"
-    },
-    {
       "id": "580",
       "grade": 9,
       "subject": "other",
@@ -2240,6 +2241,16 @@
       "year": 2024,
       "filename": "Matematica (a.2024, limba rusa).pdf",
       "url": "https://ctice.md:1443/public/download.php?id=654"
+    },
+    {
+      "id": "713",
+      "grade": 9,
+      "subject": "russian",
+      "subjectRaw": "Русский язык и литература",
+      "language": "ru",
+      "year": 2026,
+      "filename": "Русский язык и литература (a.2026, limba rusa).pdf",
+      "url": "https://ctice.md:1443/public/download.php?id=713"
     },
     {
       "id": "593",
@@ -2330,22 +2341,14 @@
       "url": "https://ctice.md:1443/public/download.php?id=374"
     },
     {
-      "id": "27",
+      "id": "717",
       "grade": 10,
       "subject": "physics",
-      "subjectRaw": "Fizica",
+      "subjectRaw": "Fizică",
       "language": "ro",
-      "filename": "Fizica (in limba romana).pdf",
-      "url": "https://ctice.md:1443/public/download.php?id=27"
-    },
-    {
-      "id": "90",
-      "grade": 10,
-      "subject": "physics",
-      "subjectRaw": "Fizica",
-      "language": "ru",
-      "filename": "Fizica (in limba rusa).pdf",
-      "url": "https://ctice.md:1443/public/download.php?id=90"
+      "year": 2026,
+      "filename": "Fizică (a. 2026, limba romana).pdf",
+      "url": "https://ctice.md:1443/public/download.php?id=717"
     },
     {
       "id": "433",
@@ -2533,6 +2536,16 @@
       "year": 2026,
       "filename": "Русский язык и литература (a.2026).pdf",
       "url": "https://ctice.md:1443/public/download.php?id=710"
+    },
+    {
+      "id": "718",
+      "grade": 10,
+      "subject": "other",
+      "subjectRaw": "Физика",
+      "language": "ru",
+      "year": 2026,
+      "filename": "Физика (a. 2026, limba rusa).pdf",
+      "url": "https://ctice.md:1443/public/download.php?id=718"
     },
     {
       "id": "392",

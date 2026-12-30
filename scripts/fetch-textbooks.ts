@@ -11,12 +11,12 @@
  * by hand from https://ctice.gov.md/?page_id=447 and adding rows manually.
  *
  * Run:
- *   npx tsx scripts/fetch-textbooks.ts                    # refresh corpus/manifest.json only
+ *   npx tsx scripts/fetch-textbooks.ts                    # refresh corpus/manifest.json, print what changed
  *   npx tsx scripts/fetch-textbooks.ts --download chemistry,math,russian --grades 9,12
  *     # also downloads matching PDFs into corpus/raw/<subject>/<grade>/<lang>.pdf
  */
-import { mkdir, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -151,6 +151,17 @@ function parseArgs(): { download: Set<string>; grades: Set<number> } {
   }
 }
 
+/** What the catalogue gained and lost since the committed manifest: a new edition gets a new id. */
+export function diffManifest(before: ManifestEntry[], after: ManifestEntry[]): string[] {
+  const label = (e: ManifestEntry) => `grade ${e.grade}, id ${e.id}: ${e.filename}`
+  const had = new Set(before.map((e) => e.id))
+  const has = new Set(after.map((e) => e.id))
+  return [
+    ...after.filter((e) => !had.has(e.id)).map((e) => `+ ${label(e)}`),
+    ...before.filter((e) => !has.has(e.id)).map((e) => `- ${label(e)}`),
+  ]
+}
+
 async function main(): Promise<void> {
   const { download, grades } = parseArgs()
 
@@ -161,6 +172,12 @@ async function main(): Promise<void> {
 
   const entries = parseManifest(html)
   console.log(`[fetch-textbooks] parsed ${entries.length} entries across grades I-XII`)
+
+  if (entries.length === 0) throw new Error('No textbooks parsed: the page layout changed, manifest left as it was')
+
+  const before = await readFile(MANIFEST_FILE, 'utf8').then((t) => (JSON.parse(t) as { entries: ManifestEntry[] }).entries, () => [])
+  const changes = diffManifest(before, entries)
+  console.log(changes.length ? changes.join('\n') : '[fetch-textbooks] no changes since the last run')
 
   await mkdir(CORPUS_DIR, { recursive: true })
   await writeFile(MANIFEST_FILE, JSON.stringify({ sourceUrl: SOURCE_URL, fetchedAt: new Date().toISOString(), entries }, null, 2), 'utf8')
@@ -190,7 +207,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
-  console.error('[fetch-textbooks] failed:', err)
-  process.exit(1)
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error('[fetch-textbooks] failed:', err)
+    process.exit(1)
+  })
+}

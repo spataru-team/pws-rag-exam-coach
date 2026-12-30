@@ -8,6 +8,7 @@ import { examAttemptRepo } from '@/storage'
 import { useAppStore } from '@/app/store'
 import { newId, nowIso } from '@/app/ids'
 import { FigureList } from '@/components/FigureView'
+import { MathText } from '@/components/math/MathText'
 import { clearExamDraft, loadExamDraft, saveExamDraft } from '@/learning/examDraft'
 import { paperTitle } from '@/i18n/localize'
 
@@ -223,7 +224,7 @@ export function Exam() {
           <FigureList assets={paper.sourceAssets} lang={lang} />
           {paper.items.map((item) => (
             <section key={item.id} className="card" style={{ marginBottom: '1rem' }}>
-              <p><strong>{item.order}.</strong> {item.prompt} <span className="muted">({item.maxPoints} p.)</span></p>
+              <p><strong>{item.order}.</strong> {paper.subjectId === 'math' ? <MathText text={item.prompt} /> : item.prompt} <span className="muted">({item.maxPoints} p.)</span></p>
               <FigureList assets={item.assets} lang={lang} />
               <label htmlFor={`ans-${item.id}`} className="visually-hidden">{t('exam.yourAnswer')} {item.order}</label>
               <textarea

@@ -1,19 +1,21 @@
 import type { CurriculumModule, Topic } from '@/types'
 
 /**
- * Mathematics, grades 10 and 12 (Russian-medium lyceum).
+ * Mathematics, grades 10–12 (Russian-medium lyceum).
  *
- * SOURCE: the structure of the approved textbooks, both written to the 2019 lyceum curriculum:
+ * SOURCE: the structure of the approved textbooks, all written to the 2019 lyceum curriculum:
  *   - grade 10: «Математика», 10 кл., 2025, рус. (ctice id 675);
+ *   - grade 11: «Математика», 11 кл., 2020, рус. (ctice id 409);
  *   - grade 12: «Математика», 12 кл., 2023, рус. (ctice id 540).
- * Modules = the textbook's «Модуль 1…9», topics = its numbered sections (§). The end-of-module
+ * Modules = the textbook's «Модуль 1…», topics = its numbered sections (§). The end-of-module
  * review exercises and «Итоговый тест» pages belong to the last section's page range.
  * `metadata.page` = first PRINTED page of the section, from the PDF outline (printed = PDF − 1 in
- * both books, checked against the page headers).
- * Both books serve every track: real-profile material is marked inside the lessons, so no
+ * all three books, checked against the page headers).
+ * The books serve every track: real-profile material is marked inside the lessons, so no
  * `profiles` are set on modules or topics.
  */
 const SRC10 = 'Учебник «Математика», 10 кл., 2025, рус. (ctice id 675)'
+const SRC11 = 'Учебник «Математика», 11 кл., 2020, рус. (ctice id 409)'
 const SRC12 = 'Учебник «Математика», 12 кл., 2023, рус. (ctice id 540)'
 
 type L = [ru: string, en: string, page: number]
@@ -106,6 +108,109 @@ const GRADE10: Unit[] = [
       ['Параллелограмм и его свойства. Трапеция', 'The parallelogram and its properties; the trapezium', 195],
       ['Многоугольники. Правильные многоугольники', 'Polygons; regular polygons', 201],
       ['Площади плоских фигур', 'Areas of plane figures', 206],
+    ],
+  },
+]
+
+const GRADE11: Unit[] = [
+  {
+    ru: 'Последовательности действительных чисел',
+    en: 'Sequences of real numbers',
+    lessons: [
+      ['Последовательности действительных чисел. Повторение и дополнения', 'Sequences of real numbers: review and extension', 5],
+      ['Арифметические прогрессии. Геометрические прогрессии', 'Arithmetic and geometric progressions', 13],
+      ['Предел последовательности. Сходящиеся последовательности, расходящиеся последовательности', 'The limit of a sequence; convergent and divergent sequences', 22],
+    ],
+  },
+  {
+    ru: 'Предел функции',
+    en: 'The limit of a function',
+    lessons: [
+      ['Предел функции в точке', 'The limit of a function at a point', 34],
+      ['Операции над пределами функций. Пределы элементарных функций', 'Operations on limits; limits of elementary functions', 44],
+      ['Вычисление пределов функций', 'Computing limits of functions', 54],
+      ['Неопределенности в операциях над пределами функций', 'Indeterminate forms', 60],
+    ],
+  },
+  {
+    ru: 'Непрерывные функции',
+    en: 'Continuous functions',
+    lessons: [
+      ['Функции, непрерывные в точке. Функции, непрерывные на множестве', 'Continuity at a point and on a set', 68],
+      ['Свойства непрерывных функций', 'Properties of continuous functions', 77],
+      ['Асимптоты функций', 'Asymptotes', 84],
+    ],
+  },
+  {
+    ru: 'Дифференцируемые функции',
+    en: 'Differentiable functions',
+    lessons: [
+      ['Производная функции', 'The derivative of a function', 93],
+      ['Геометрический смысл производной', 'The geometric meaning of the derivative', 100],
+      ['Производные некоторых элементарных функций', 'Derivatives of some elementary functions', 103],
+      ['Техника дифференцирования', 'Techniques of differentiation', 108],
+      ['Дифференциал функции', 'The differential of a function', 117],
+      ['Основные свойства дифференцируемых функций', 'Main properties of differentiable functions', 120],
+    ],
+  },
+  {
+    ru: 'Приложения производной',
+    en: 'Applications of the derivative',
+    lessons: [
+      ['Роль первой производной в исследовании функций', 'The first derivative in the study of functions', 134],
+      ['Роль второй производной в исследовании функций', 'The second derivative in the study of functions', 143],
+      ['Построение графиков функций', 'Sketching graphs of functions', 148],
+      ['Применение производных в физике, геометрии, экономике. Задачи на максимум и минимум', 'Derivatives in physics, geometry and economics; maximum and minimum problems', 154],
+    ],
+  },
+  {
+    ru: 'Комплексные числа',
+    en: 'Complex numbers',
+    lessons: [
+      ['Операции над комплексными числами, заданными в алгебраической форме', 'Operations on complex numbers in algebraic form', 164],
+      ['Геометрическое изображение комплексных чисел. Тригонометрическая форма комплексных чисел', 'The complex plane; the trigonometric form of a complex number', 170],
+      ['Приложения комплексных чисел', 'Applications of complex numbers', 178],
+    ],
+  },
+  {
+    ru: 'Матрицы. Определители. Системы линейных уравнений',
+    en: 'Matrices, determinants, systems of linear equations',
+    lessons: [
+      ['Матрицы', 'Matrices', 185],
+      ['Определители', 'Determinants', 196],
+      ['Системы линейных уравнений', 'Systems of linear equations', 213],
+    ],
+  },
+  {
+    ru: 'Параллельность прямых и плоскостей',
+    en: 'Parallel lines and planes',
+    lessons: [
+      ['Аксиомы геометрии в пространстве', 'Axioms of solid geometry', 231],
+      ['Взаимное расположение двух прямых в пространстве', 'Two lines in space', 234],
+      ['Прямые и плоскости', 'Lines and planes', 237],
+      ['Параллельные плоскости', 'Parallel planes', 240],
+    ],
+  },
+  {
+    ru: 'Перпендикулярность в пространстве',
+    en: 'Perpendicularity in space',
+    lessons: [
+      ['Перпендикулярные прямые и плоскости', 'Perpendicular lines and planes', 249],
+      ['Ортогональные проекции. Угол между прямой и плоскостью', 'Orthogonal projections; the angle between a line and a plane', 253],
+      ['Угол между двумя плоскостями', 'The angle between two planes', 258],
+    ],
+  },
+  {
+    ru: 'Геометрические преобразования',
+    en: 'Geometric transformations',
+    lessons: [
+      ['Понятие геометрического преобразования. Изометрические преобразования', 'Geometric transformations; isometries', 267],
+      ['Центральная симметрия', 'Central symmetry', 270],
+      ['Осевая симметрия', 'Axial symmetry', 272],
+      ['Симметрия относительно плоскости', 'Symmetry about a plane', 274],
+      ['Параллельный перенос', 'Translation', 275],
+      ['Преобразование подобия. Гомотетия', 'Similarity; homothety', 277],
+      ['Поворот вокруг прямой', 'Rotation about a line', 279],
     ],
   },
 ]
@@ -206,9 +311,9 @@ const GRADE12: Unit[] = [
 ]
 
 /** Modules whose topics are central to the BAC math paper get examRelevance 'high'. */
-const HIGH_RELEVANCE: Record<number, number[]> = { 10: [3, 7, 8], 12: [1, 2, 3, 4, 5] }
+const HIGH_RELEVANCE: Record<number, number[]> = { 10: [3, 7, 8], 11: [1, 2, 4, 5, 6, 7], 12: [1, 2, 3, 4, 5] }
 
-function build(grade: 10 | 12, units: Unit[], src: string): { modules: CurriculumModule[]; topics: Topic[] } {
+function build(grade: 10 | 11 | 12, units: Unit[], src: string): { modules: CurriculumModule[]; topics: Topic[] } {
   const modules = units.map((u, i): CurriculumModule => ({
     id: `math${grade}-m${i + 1}`,
     subjectId: 'math',
@@ -235,9 +340,12 @@ function build(grade: 10 | 12, units: Unit[], src: string): { modules: Curriculu
 }
 
 const g10 = build(10, GRADE10, SRC10)
+const g11 = build(11, GRADE11, SRC11)
 const g12 = build(12, GRADE12, SRC12)
 
 export const math10Modules = g10.modules
 export const math10Topics = g10.topics
+export const math11Modules = g11.modules
+export const math11Topics = g11.topics
 export const math12Modules = g12.modules
 export const math12Topics = g12.topics

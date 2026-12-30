@@ -100,6 +100,9 @@ export function criteriaSlots(item: ExamItem): { id: string; max: number }[] {
  * notation-aware numeric comparison for math ("9√2π" == "9*sqrt(2)*pi"),
  * falling back to a normalized string match for non-numeric answers — see
  * src/learning/expressionMatch.ts.
+ *
+ * A student who writes out the solution puts the answer at its end, so the last line counts
+ * as well: with "Ответ:" removed, and after its last "=" unless it offers several answers.
  */
 export function gradeDeterministicCriterion(
   criterion: Pick<ExamSubCriterion, 'id' | 'maxPoints'>,
@@ -107,8 +110,17 @@ export function gradeDeterministicCriterion(
   answer: string,
 ): BaremCriterionScore {
   const trimmed = answer.trim()
-  const correct = trimmed.length > 0 && acceptedAnswers.some((a) => answersEquivalent(a, trimmed))
+  const correct = trimmed.length > 0 && finalAnswers(trimmed).some((given) => acceptedAnswers.some((a) => answersEquivalent(a, given)))
   return { id: criterion.id, awarded: correct ? criterion.maxPoints : 0, max: criterion.maxPoints, comment: '' }
+}
+
+function finalAnswers(answer: string): string[] {
+  const last = (answer.split('\n').pop() ?? '')
+    .replace(/^.*(?:ответ|răspuns|answer)\s*[:.\-–—]?\s*/i, '')
+    .replace(/[\s.;]+$/, '')
+  const several = /[;]|\s(?:или|и|sau|și|or|and)\s/i.test(last)
+  if (!/\d/.test(last)) return [answer] // the last line is words, not an answer
+  return several ? [last] : [last, last.slice(last.lastIndexOf('=') + 1)]
 }
 
 function clamp(n: number, min: number, max: number): number {

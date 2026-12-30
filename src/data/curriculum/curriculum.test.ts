@@ -125,14 +125,16 @@ describe('english grades 10–12, B1 line (textbooks ctice 565, 670, 489)', () =
   })
 })
 
-describe('math grades 10 and 12 (textbooks ctice 675, 540)', () => {
-  it('has 9 modules per grade, the textbook sections, ascending printed pages', async () => {
-    const { math10Modules, math10Topics, math12Modules, math12Topics } = await import('./math/lyceum')
+describe('math grades 10–12 (textbooks ctice 675, 409, 540)', () => {
+  it('has the modules, textbook sections, ascending printed pages', async () => {
+    const { math10Modules, math10Topics, math11Modules, math11Topics, math12Modules, math12Topics } = await import('./math/lyceum')
     expect(math10Modules).toHaveLength(9)
+    expect(math11Modules).toHaveLength(10)
     expect(math12Modules).toHaveLength(9)
     expect(math10Topics).toHaveLength(34)
+    expect(math11Topics).toHaveLength(40)
     expect(math12Topics).toHaveLength(38)
-    for (const ts of [math10Topics, math12Topics]) {
+    for (const ts of [math10Topics, math11Topics, math12Topics]) {
       const pages = ts.map((t) => t.metadata?.page as number)
       expect([...pages].sort((a, b) => a - b)).toEqual(pages)
       for (const t of ts) expect(t.title.ru && t.title.en, t.id).toBeTruthy()

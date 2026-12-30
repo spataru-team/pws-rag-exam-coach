@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeForMatch, gradeShortDeterministic, totalsOf, parseBaremResponse } from './baremGrader'
+import { normalizeForMatch, gradeShortDeterministic, totalsOf, parseBaremResponse, gradeDeterministicCriterion } from './baremGrader'
 import type { ExamItem, BaremResult } from '@/types'
 
 const shortItem: ExamItem = {
@@ -138,5 +138,22 @@ describe('gradeShortDeterministic — answerSlots (position by position)', () =>
 
   it('points are shared equally between positions', () => {
     expect(gradeShortDeterministic({ ...item, maxPoints: 2 }, 'месопотамия, китай').awarded).toBe(1)
+  })
+})
+
+describe('gradeDeterministicCriterion', () => {
+  const points = (answer: string, accepted = '9√2π') => gradeDeterministicCriterion({ id: 'final', maxPoints: 1 }, [accepted], answer).awarded
+
+  it('finds the answer at the end of a written-out solution', () => {
+    expect(points('9√2π')).toBe(1)
+    expect(points('R = 3\nG = 3√2\nS = πRG = 9√2π см²')).toBe(1)
+    expect(points('R = 3, G = 3√2\nОтвет: 9π√2 см².')).toBe(1)
+    expect(points('ln(m²+4) = ln 8\nОтвет: m = 2', '2')).toBe(1)
+  })
+
+  it('does not reward a wrong ending, a right number in the middle, or several answers', () => {
+    expect(points('S = 9√2π\nОтвет: 18π')).toBe(0)
+    expect(points('m² = 4\nm = -2 или m = 2', '2')).toBe(0)
+    expect(points('')).toBe(0)
   })
 })

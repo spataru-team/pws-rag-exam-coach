@@ -21,6 +21,13 @@ Checked: **30 December 2026**, for the 2026–2027 school year and the 2027 exam
 The orders and programmes are published by the national exam agency: <https://ance.gov.md> (sections
 "Ordine și dispoziții" and "Programe de examene").
 
+## Past papers
+
+The agency publishes the 2026 papers with marking schemes in four sets: practice tests, pre-test, main session,
+supplementary session (<https://ance.gov.md/clasa-sesiunea-examen/clasa-12>, `/clasa-9`). Take the links from
+those pages, not from guessed file names. Papers in mathematics, history, Romanian (minority-language schools)
+and English were downloaded for study on 30 December 2026; the trainer has the three listed below.
+
 ## Curriculum
 
 The ministry's page still lists the lyceum curricula our textbooks were written to. Drafts of new
@@ -49,10 +56,11 @@ with enough exercises (5 or more).
 | History, 10 / 11 / 12 | 94 / 53 / 60 | all | all | 10 module papers in grade 10 |
 | English, 10 / 11 / 12 | 30 / 30 / 30 | all | all | none |
 | Mathematics, 10 | 34 | 34 | 14 | none |
-| Mathematics, 11 | none defined | textbook is searchable | 0 | none |
-| Mathematics, 12 | 42 | 38 | 3 | 6 of the 12 tasks of the 2026 paper, science profile |
+| Mathematics, 11 | 40 | 40 | 8 | none |
+| Mathematics, 12 | 42 | 38 | 3 | the whole 2026 paper, science profile (100 points) |
 | Biology, chemistry, Russian; mathematics and history below grade 10 | no lyceum topic lists | textbooks are searchable | 0 | none |
 
-The 2027 mathematics programme examines grade 11 topics (limits, derivatives, lines and planes in space),
-so the missing grade 11 list is a gap for the exam. Interactive lessons: one, on extraneous roots (grade 10).
+The grade 11 exercises cover the topics the 2027 mathematics programme examines most directly: progressions,
+limits, derivatives, extrema, complex numbers, determinants. Solid geometry of grade 11 has no exercises yet.
+Interactive lessons: one, on extraneous roots (grade 10).
 There are no teaching videos.

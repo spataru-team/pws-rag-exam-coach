@@ -3,8 +3,8 @@
     "id": "math-sb26-p3-1",
     "kind": "figure",
     "src": "/assets/exams/math-sb26/math-sb26-p3-1.png",
-    "width": 650,
-    "height": 336,
+    "width": 455,
+    "height": 260,
     "alt": {},
     "origin": {
       "pdf": "12_mat_test_r_ru_sb26.pdf",
@@ -15,14 +15,20 @@
         552.8400268554688,
         510.19000244140625
       ]
-    }
+    },
+    "cropPx": [
+      0,
+      76,
+      455,
+      336
+    ]
   },
   {
     "id": "math-sb26-p3-2",
     "kind": "figure",
     "src": "/assets/exams/math-sb26/math-sb26-p3-2.png",
-    "width": 650,
-    "height": 373,
+    "width": 455,
+    "height": 293,
     "alt": {},
     "origin": {
       "pdf": "12_mat_test_r_ru_sb26.pdf",
@@ -33,14 +39,20 @@
         552.8400268554688,
         813.47998046875
       ]
-    }
+    },
+    "cropPx": [
+      0,
+      80,
+      455,
+      373
+    ]
   },
   {
     "id": "math-sb26-p4-2",
     "kind": "figure",
     "src": "/assets/exams/math-sb26/math-sb26-p4-2.png",
-    "width": 644,
-    "height": 477,
+    "width": 455,
+    "height": 459,
     "alt": {},
     "origin": {
       "pdf": "12_mat_test_r_ru_sb26.pdf",
@@ -51,6 +63,12 @@
         552.8400268554688,
         813.47998046875
       ]
-    }
+    },
+    "cropPx": [
+      0,
+      18,
+      455,
+      477
+    ]
   }
 ]

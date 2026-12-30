@@ -23,4 +23,14 @@ test('after one online visit the app opens offline and grades a check, math incl
   await expect(page.locator('math-field').first()).toBeVisible()
   await page.getByRole('button', { name: 'Check', exact: true }).click()
   await expect(page.getByText(/^\d+ of \d+ \(\d+%\)$/)).toBeVisible()
+
+  // Screens added in December 2026: a lesson, geometry drawings with formula input, the trial.
+  await page.goto('/lesson?topic=math10-m7-t3')
+  await page.getByRole('slider').fill('3')
+  await expect(page.locator('[data-lesson-step] [role="status"]')).toContainText('✅')
+  await page.goto('/check?topic=math10-m4-t1')
+  await expect(page.locator('svg[data-figure]')).toHaveCount(5)
+  await page.waitForFunction(() => !!customElements.get('math-field'))
+  await page.goto('/trial')
+  await expect(page.locator('#trial-code')).toBeVisible()
 })

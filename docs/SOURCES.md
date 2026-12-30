@@ -31,7 +31,7 @@ topic lists in `src/data/curriculum` have to be compared with them again.
 
 Catalogue: <https://ctice.gov.md/?page_id=447>, copied to `corpus/manifest.json`. Compared with the copy of
 23 August 2026: 6 books added, 5 withdrawn, none of them used here. Every ctice.gov.md book used by the
-packs is still listed. The six English books by Editura ARC (565, 670, 489, 672, 671, 668) are not on
+packs is still listed. The eight English books by Editura ARC (565, 670, 489, 672, 671, 668, 587, 588) are not on
 this catalogue page, so their editions were not checked here. The older grade 10 mathematics book (id 15)
 is kept on purpose for passages the 2025 edition lacks.
 

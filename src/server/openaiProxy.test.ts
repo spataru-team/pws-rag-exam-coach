@@ -41,40 +41,20 @@ describe('handleOpenAiProxy', () => {
     expect((opts.headers as Record<string, string>).Authorization).toBe('Bearer sk-test')
   })
 
-  it('coerces an unknown chat model to the default', async () => {
-    const fetchMock = okFetch()
-    await handleOpenAiProxy(
-      req('/api/v1/chat/completions', { model: 'gpt-4o', messages: [] }),
-      env,
-      { fetch: fetchMock },
-    )
-    const [, opts] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(JSON.parse(opts.body as string).model).toBe('gpt-5.4-mini')
-  })
-
-  it('keeps an allowlisted chat model', async () => {
-    const fetchMock = okFetch()
-    await handleOpenAiProxy(
-      req('/api/v1/chat/completions', { model: 'gpt-6-luna', messages: [] }),
-      env,
-      { fetch: fetchMock },
-    )
-    const [, opts] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(JSON.parse(opts.body as string).model).toBe('gpt-6-luna')
-  })
-
-  it('turns thinking off for models that think by default, and never lets the client turn it on', async () => {
-    const sent = async (model: string) => {
+  it('picks the model itself: tutor replies and exam grading differ, the client has no say', async () => {
+    const sent = async (extra: object) => {
       const fetchMock = okFetch()
-      await handleOpenAiProxy(req('/api/v1/chat/completions', { model, messages: [], temperature: 0.2, reasoning_effort: 'max' }), env, { fetch: fetchMock })
+      await handleOpenAiProxy(req('/api/v1/chat/completions', { model: 'gpt-4o', messages: [], temperature: 0.2, reasoning_effort: 'max', ...extra }), env, { fetch: fetchMock })
       return JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string)
     }
-    const luna = await sent('gpt-6-luna')
-    expect(luna.reasoning_effort).toBe('none')
-    expect('temperature' in luna).toBe(false)
-    const mini = await sent('gpt-5.4-mini')
-    expect('reasoning_effort' in mini).toBe(false)
-    expect(mini.temperature).toBe(0.2)
+    const tutor = await sent({})
+    expect(tutor.model).toBe('gpt-6-luna')
+    expect(tutor.reasoning_effort).toBe('none')
+    expect('temperature' in tutor).toBe(false)
+    const grading = await sent({ response_format: { type: 'json_object' } })
+    expect(grading.model).toBe('gpt-5.4-mini')
+    expect('reasoning_effort' in grading).toBe(false)
+    expect(grading.temperature).toBe(0.2)
   })
 
   it('rejects a foreign Origin without calling upstream', async () => {

@@ -25,6 +25,16 @@ export function renderContext(retrieved: ScoredChunk[]): string {
     .join('\n\n')
 }
 
+// v2: the comparison comes before the verdict. With the shorter v1 wording the tutor called a wrong
+// formula correct and then corrected it in 4 of 21 replies; with this one in 0 of 21 (2026-12-30).
+const CHECK_ANSWER_TASK = [
+  'Give feedback on the student answer, addressing the student directly.',
+  'Before the verdict, compare the answer with the rule: every factor, sign, power, order, date and name. Equivalent forms are the same answer.',
+  '- If something is missing or different, begin by naming it and saying the answer is not correct yet. Never call such an answer correct, not even "correct, but". Then say which parts are right, and give the rule that applies.',
+  '- If nothing has to be fixed, begin by saying the answer is correct, then give the rule. Do not look for something to correct.',
+  'End with the cited chunk ids.',
+].join('\n')
+
 /** Builds the chat messages for RAG-grounded feedback on a written answer. */
 export function buildFeedbackPrompt(input: FeedbackPromptInput): ChatMessage[] {
   const system = [
@@ -36,7 +46,9 @@ export function buildFeedbackPrompt(input: FeedbackPromptInput): ChatMessage[] {
 
   const task = input.hintOnly
     ? 'Give ONE short hint that nudges the student toward the rule. Do not reveal the full answer.'
-    : 'Give feedback: what is correct, what to fix, and the rule that applies. End with the cited chunk ids.'
+    : input.studentAnswer
+      ? CHECK_ANSWER_TASK
+      : 'Give feedback: what is correct, what to fix, and the rule that applies. End with the cited chunk ids.'
 
   const user = [
     `CONTEXT:\n${renderContext(input.retrieved)}`,

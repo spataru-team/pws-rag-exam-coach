@@ -414,7 +414,7 @@
   "trial": {
     "title": "Trial: two ways of typing",
     "intro": "Six equations and four questions, 15–20 minutes. We are testing the app, not you: there are no marks. You may solve on paper and type here. You can stop at any time.",
-    "privacy": "Only the participant code, your answers, times and the type of device are recorded. No name is needed. Nothing is sent by itself: at the end you hand the file over.",
+    "privacy": "Only the participant code, your answers, times and the type of device are recorded. No name is needed. These records are not sent by themselves: at the end you hand the file over. The site's host (Cloudflare) counts page visits, without your name, code or answers.",
     "warmup": "First practise typing formulas (2–3 minutes)",
     "code": "Participant code",
     "consent": "My parents' consent (or mine, if I am 18) has been given to the organiser.",

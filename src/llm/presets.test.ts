@@ -9,7 +9,7 @@ describe('worker preset', () => {
     expect(w.kind).toBe('openai')
     expect(w.apiKeyMode).toBe('proxy')
     expect(w.baseUrl).toBe('/api/v1')
-    expect(w.model).toBe('gpt-5.4-mini')
+    expect(w.model).toBe('gpt-6-luna')
     expect(w.locality).toBe('cloud')
   })
 })

@@ -1,6 +1,6 @@
 import type { InterfaceLanguage } from '@/types'
 
-export const PROMPT_VERSION = 'v1'
+export const PROMPT_VERSION = 'v2'
 
 const SUPPORT_LANGUAGE_NAME: Record<InterfaceLanguage, string> = {
   en: 'English',

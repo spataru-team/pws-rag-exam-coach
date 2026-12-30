@@ -69,7 +69,7 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderConfig> = {
     name: 'OpenAI-compatible (cloud)',
     baseUrl: '/api/v1',
     apiKeyMode: 'proxy',
-    model: 'gpt-5.4-mini',
+    model: 'gpt-6-luna',
     supportsStreaming: false,
     supportsJsonMode: true,
     locality: 'cloud',

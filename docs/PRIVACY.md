@@ -47,6 +47,13 @@ instead, still behind the warning above. Switching to a local provider in
 Settings keeps prompts on the device or the school network. See
 [LLM_PROVIDERS.md](./LLM_PROVIDERS.md).
 
+## Visit counter on the hosted site
+
+The hosted copy is served by Cloudflare Pages with **Cloudflare Web Analytics** switched on in the
+hosting panel. Its script reports page views (address of the page, referrer, browser, country, load
+times). According to Cloudflare it uses no cookies. The app passes nothing to it: no answers, participant
+codes or progress. A local build does not contain this script.
+
 ## Export
 
 - Export is **explicit and user-triggered** (Export screen → "Export JSON").

@@ -414,7 +414,7 @@
   "trial": {
     "title": "Probă: două moduri de introducere",
     "intro": "Șase ecuații și patru întrebări, 15–20 de minute. Testăm aplicația, nu pe dumneavoastră: nu se dau note. Puteți rezolva pe hârtie și introduce aici. Vă puteți opri oricând.",
-    "privacy": "Se înregistrează doar codul participantului, răspunsurile, timpul și tipul dispozitivului. Numele nu este necesar. Nimic nu se trimite automat: la sfârșit transmiteți singuri fișierul.",
+    "privacy": "Se înregistrează doar codul participantului, răspunsurile, timpul și tipul dispozitivului. Numele nu este necesar. Aceste date nu se trimit automat: la sfârșit transmiteți singuri fișierul. Gazda site-ului (Cloudflare) numără vizitele paginilor, fără nume, cod sau răspunsuri.",
     "warmup": "Mai întâi exersați introducerea formulelor (2–3 minute)",
     "code": "Codul participantului",
     "consent": "Acordul părinților (sau al meu, dacă am 18 ani) a fost transmis organizatorului.",

@@ -15,8 +15,11 @@ const EMBED_MODEL = '@cf/baai/bge-m3'
 // (bge-reranker-v2-m3), so the hosted pilot and the offline demo run the same
 // reranking step, just on different infrastructure.
 const RERANK_MODEL = '@cf/baai/bge-reranker-base'
-const CHAT_MODELS = new Set(['gpt-5.4-mini', 'gpt-6-luna'])
-const DEFAULT_CHAT_MODEL = 'gpt-5.4-mini'
+// The server picks the model, so devices with an old saved setting follow it too. The tutor model was
+// chosen by a blind comparison on 60 tasks (2026-12-30); grading exam answers (JSON replies) was not
+// part of it and stays on the model it was tuned with.
+const TUTOR_MODEL = 'gpt-6-luna'
+const GRADING_MODEL = 'gpt-5.4-mini'
 const MAX_OUTPUT_TOKENS = 512
 // Models that think by default ('medium'). Thinking is billed as output and would eat the token
 // cap before any visible text, so it is off; these models get no sampling parameters either.
@@ -130,8 +133,7 @@ export async function handleOpenAiProxy(
     if (!env.OPENAI_API_KEY) {
       return json({ error: 'Proxy misconfigured: OPENAI_API_KEY not set' }, 500)
     }
-    const requested = typeof body.model === 'string' ? body.model : ''
-    body.model = CHAT_MODELS.has(requested) ? requested : DEFAULT_CHAT_MODEL
+    body.model = body.response_format ? GRADING_MODEL : TUTOR_MODEL
     // Cost controls for a public key-bearing proxy: force non-streaming (we read
     // the response as text), single completion, and a hard output-token cap.
     delete body.stream

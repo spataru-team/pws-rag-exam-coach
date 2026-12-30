@@ -1,5 +1,6 @@
 import type { Subject } from '@/types'
 import { math9Modules, math9Topics, math10Modules, math10Topics, math11Modules, math11Topics, math12Modules, math12Topics } from '@/data/curriculum/math/lyceum'
+import { withRo } from '@/data/curriculum/titlesRo'
 
 /**
  * Mathematics — grades 9 (algebra/geometry foundations) and 12 (BAC,
@@ -131,11 +132,8 @@ export const mathSubject: Subject = {
       gradeLevel: 12,
       examRelevance: 'core',
     },
-    ...math9Topics,
-    ...math10Topics,
-    ...math11Topics,
-    ...math12Topics,
+    ...withRo([...math9Topics, ...math10Topics, ...math11Topics, ...math12Topics]),
   ],
-  modules: [...math9Modules, ...math10Modules, ...math11Modules, ...math12Modules],
+  modules: withRo([...math9Modules, ...math10Modules, ...math11Modules, ...math12Modules]),
   metadata: { supportLanguage: 'ru' },
 }

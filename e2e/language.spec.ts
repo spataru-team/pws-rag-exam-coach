@@ -20,3 +20,12 @@ test('Romanian interface: onboarding and path', async ({ page }) => {
   await page.goto('/path')
   await expect(page.locator('h1')).not.toHaveText(/[Ѐ-ӿ]/)
 })
+
+test('the Romanian interface shows grade 9 mathematics exercises in Romanian', async ({ page }) => {
+  await onboard(page, { lang: 'ro', grade: 9, subject: 'Matematică' })
+  for (const topic of ['math9-m6-t1', 'math9-m8-t2']) {
+    await page.goto(`/check?topic=${topic}`)
+    await expect(page.getByRole('main')).toContainText(/Se aruncă|Aflați|O monedă/)
+    await expect(page.getByRole('main')).not.toContainText(/[а-яё]{3,}/i)
+  }
+})

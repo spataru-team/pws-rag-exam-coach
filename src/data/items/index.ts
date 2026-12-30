@@ -13,6 +13,7 @@ import { history10M8Items } from './history/grade10-m8'
 import { history10M9Items } from './history/grade10-m9'
 import { history10M10Items } from './history/grade10-m10'
 import { math9Items } from './math/grade9'
+import { math9Ro } from './ro/math9'
 import { romanian9Items } from './romanian/grade9'
 import { romanian10M1Items } from './romanian/grade10-m1'
 import { romanian10M2Items } from './romanian/grade10-m2'
@@ -60,9 +61,10 @@ export function approvedItemsForTopic(subjectId: SubjectId, topicId: string): Qu
   return itemBank.filter((i) => i.subjectId === subjectId && i.topicId === topicId && i.status === 'approved')
 }
 
-/** Item translations by interface language (the English demo: history 10 module 1, math prototype). */
+/** Item translations by interface language (English demo: history 10 module 1, math prototype; Romanian: mathematics 9). */
 const translations: Partial<Record<InterfaceLanguage, Record<string, QuickItemTranslation>>> = {
   en: { ...history10M1En, ...mathEn, ...math10M4En },
+  ro: { ...math9Ro },
 }
 
 export function itemTranslation(itemId: string, lang: InterfaceLanguage): QuickItemTranslation | undefined {

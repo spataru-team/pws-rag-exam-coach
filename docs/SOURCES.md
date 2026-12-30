@@ -68,4 +68,9 @@ discriminant, rational equations, systems, inequalities, probability, percentage
 irrational, exponential and logarithmic topics; grade 11: progressions, limits, tangents, extrema; grade 12:
 antiderivatives. Romanian, grade 9: reflexive verbs, agreement, the greeting card.
 The grade 9 Romanian exercises were written after the task types of the 2026 papers, not from a textbook.
+
+Romanian titles of mathematics 9–12 and history 10–12 are the headings of the Romanian editions (ctice ids
+561, 642, 408, 518; 620, 439, 621), apart from a few listed in `src/data/curriculum/titlesRo.ts`. The grade 9
+mathematics exercises also exist in Romanian, translated with the terms of book 561; a teacher has not
+checked them yet.
 There are no teaching videos.

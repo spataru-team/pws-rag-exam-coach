@@ -104,3 +104,23 @@ describe('English translations (demo modules)', () => {
     expect(localizeItem(demo[0]!, 'ru')).toBe(demo[0])
   })
 })
+
+describe('Romanian translations (mathematics 9)', () => {
+  const items = itemBank.filter((i) => i.topicId.startsWith('math9-'))
+  it('cover every item, and only real items', () => {
+    expect(translatedItemIds('ro').sort()).toEqual(items.map((i) => i.id).sort())
+  })
+  it('keep the structure, the formulas in their order, the units and a working key, with no Russian left', () => {
+    const inOrder = (text: string) => text.match(/\$[^$]+\$/g) ?? []
+    for (const item of items) {
+      const ro = localizeItem(item, 'ro')
+      expect(ro.lang, item.id).toBe('ro')
+      expect(validateQuickItem(ro), item.id).toEqual([])
+      expect(JSON.stringify([ro.prompt, 'options' in ro ? ro.options : []]), item.id).not.toMatch(/[\u0400-\u04FF\u015F\u0163]/)
+      expect(inOrder(ro.prompt), item.id).toEqual(inOrder(item.prompt))
+      expect((ro.prompt.match(/[²³]/g) ?? []).join(''), item.id).toBe((item.prompt.match(/[²³]/g) ?? []).join(''))
+      if ('options' in item && 'options' in ro) expect(ro.options.map(inOrder), item.id).toEqual(item.options.map(inOrder))
+      expect(gradeQuickItem(ro, perfect(ro)).score, item.id).toBe(1)
+    }
+  })
+})

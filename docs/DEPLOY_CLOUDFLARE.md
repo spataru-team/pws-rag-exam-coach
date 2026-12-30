@@ -11,7 +11,7 @@ What the proxy enforces:
 - `/api/v1/embeddings` → Cloudflare Workers AI, forced `@cf/baai/bge-m3`
   (1024-dim); any client-supplied `dimensions` is stripped (bge-m3 doesn't
   support OpenAI's truncation param).
-- `/api/v1/chat/completions` → OpenAI, model allowlist `{gpt-5.4-mini, gpt-5.4-nano}`
+- `/api/v1/chat/completions` → OpenAI, model allowlist `{gpt-5.4-mini, gpt-6-luna}`
   (default `gpt-5.4-mini`), output tokens clamped to 512, `n:1`, `stream` stripped.
 - Same-origin guard (rejects mismatched `Origin`).
 - Each branch checks only its own secrets, so embeddings work even before the

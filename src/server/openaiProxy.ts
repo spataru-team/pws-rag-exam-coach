@@ -15,9 +15,12 @@ const EMBED_MODEL = '@cf/baai/bge-m3'
 // (bge-reranker-v2-m3), so the hosted pilot and the offline demo run the same
 // reranking step, just on different infrastructure.
 const RERANK_MODEL = '@cf/baai/bge-reranker-base'
-const CHAT_MODELS = new Set(['gpt-5.4-mini', 'gpt-5.4-nano'])
+const CHAT_MODELS = new Set(['gpt-5.4-mini', 'gpt-6-luna'])
 const DEFAULT_CHAT_MODEL = 'gpt-5.4-mini'
 const MAX_OUTPUT_TOKENS = 512
+// Models that think by default ('medium'). Thinking is billed as output and would eat the token
+// cap before any visible text, so it is off; these models get no sampling parameters either.
+const REASONING_BY_DEFAULT = new Set(['gpt-6-luna'])
 
 export interface ProxyEnv {
   /** Chat completions only (OpenAI). */
@@ -143,6 +146,12 @@ export async function handleOpenAiProxy(
           : MAX_OUTPUT_TOKENS
     delete body.max_tokens
     body.max_completion_tokens = Math.min(requestedMax, MAX_OUTPUT_TOKENS)
+    delete body.reasoning_effort
+    if (REASONING_BY_DEFAULT.has(body.model as string)) {
+      body.reasoning_effort = 'none'
+      delete body.temperature
+      delete body.top_p
+    }
     target = `${OPENAI_BASE}/chat/completions`
     authKey = env.OPENAI_API_KEY
   } else {

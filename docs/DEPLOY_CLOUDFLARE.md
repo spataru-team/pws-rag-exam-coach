@@ -107,7 +107,7 @@ npm run cf:deploy                                # so the Function picks up the 
   on top of the existing subscription). Once the limit is reached, chat calls fail and grading
   falls back to self-assessment. Retrieval keeps working.
 - **Per-client rate limit (in code, `src/server/rateLimit.ts`).** Requests per minute per IP
-  (`CF-Connecting-IP`): chat 20, embeddings 120, rerank 60. Over the limit the proxy answers
+  (`CF-Connecting-IP`): chat 60 (a class on one Wi-Fi shares an address), embeddings 120, rerank 60. Over the limit the proxy answers
   `429` with `Retry-After: 60` and does not call upstream. The counters live in memory in each
   isolate, so this stops one runaway client or script but is not a global quota. If a global
   quota is needed, plug a Workers Rate Limiting or KV-backed `RateLimiter` into `ProxyDeps`.

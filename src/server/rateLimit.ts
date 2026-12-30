@@ -42,9 +42,10 @@ export class MemoryRateLimiter implements RateLimiter {
   }
 }
 
-/** Per-client limits per minute. Chat is the only route that costs money (OpenAI). */
+/** Per-address limits per minute. A class on one Wi-Fi shares an address, so chat allows 60.
+ * Chat is the only route that costs money (OpenAI). */
 export const RATE_LIMITS = {
-  chat: { limit: 20, windowMs: 60_000 },
+  chat: { limit: 60, windowMs: 60_000 },
   embeddings: { limit: 120, windowMs: 60_000 },
   rerank: { limit: 60, windowMs: 60_000 },
 } as const

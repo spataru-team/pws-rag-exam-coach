@@ -12,7 +12,7 @@ export const mathDemoChunks: ChunkDraft[] = [
   {
     id: 'demo-math-001',
     subjectId: 'math',
-    topicId: 'math-real-numbers',
+    topicId: 'math9-m1-t1',
     language: 'ro',
     text: `${P} Numerele raționale se pot scrie ca fracție de două numere întregi, iar numerele iraționale, precum radical din 2 sau pi, nu. Împreună ele formează mulțimea numerelor reale, reprezentate pe axa numerelor.`,
     source: DEMO_SOURCE,
@@ -22,7 +22,7 @@ export const mathDemoChunks: ChunkDraft[] = [
   {
     id: 'demo-math-002',
     subjectId: 'math',
-    topicId: 'math-algebraic-expressions',
+    topicId: 'math9-m2-t4',
     language: 'ru',
     text: `${P} Подобные слагаемые имеют одинаковую буквенную часть, и их можно складывать, складывая коэффициенты. Распределительный закон: a(b + c) = ab + ac — используется для раскрытия скобок и вынесения общего множителя.`,
     source: DEMO_SOURCE,
@@ -32,7 +32,7 @@ export const mathDemoChunks: ChunkDraft[] = [
   {
     id: 'demo-math-003',
     subjectId: 'math',
-    topicId: 'math-equations-quadratic',
+    topicId: 'math9-m4-t2',
     language: 'ro',
     text: `${P} O ecuație de gradul al doilea ax^2 + bx + c = 0 se rezolvă cu formula x = (-b plus sau minus radical din (b^2 - 4ac)) / (2a). Semnul discriminantului b^2 - 4ac arată câte soluții reale există: două, una sau niciuna.`,
     source: DEMO_SOURCE,
@@ -42,7 +42,7 @@ export const mathDemoChunks: ChunkDraft[] = [
   {
     id: 'demo-math-004',
     subjectId: 'math',
-    topicId: 'math-functions',
+    topicId: 'math9-m3-t2',
     language: 'ru',
     text: `${P} Линейная функция имеет вид y = kx + b, где k — угловой коэффициент (наклон прямой), а b — точка пересечения с осью ординат. При k > 0 функция возрастает, при k < 0 — убывает.`,
     source: DEMO_SOURCE,
@@ -52,7 +52,7 @@ export const mathDemoChunks: ChunkDraft[] = [
   {
     id: 'demo-math-005',
     subjectId: 'math',
-    topicId: 'math-geometry-circle',
+    topicId: 'math9-m7-t2',
     language: 'ro',
     text: `${P} Lungimea unui cerc de rază r este 2*pi*r, iar aria discului este pi*r^2. Un unghi la centru are măsura egală cu arcul pe care îl subîntinde, iar unghiul înscris are jumătate din această măsură.`,
     source: DEMO_SOURCE,

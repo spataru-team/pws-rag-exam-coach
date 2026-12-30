@@ -21,7 +21,7 @@ function reachable(t: { start: number; target: number; step?: number }, min: num
 }
 
 it('there is one lesson per topic', () => {
-  expect(allLessons()).toHaveLength(14)
+  expect(allLessons()).toHaveLength(24)
 })
 
 for (const lesson of allLessons()) {

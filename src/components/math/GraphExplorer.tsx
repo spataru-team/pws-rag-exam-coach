@@ -73,7 +73,12 @@ export function GraphExplorer({ task, onReached }: { task: GraphTask; onReached:
     }
     return d
   }
-  const ticks = (a: number, b: number) => Array.from({ length: Math.floor(b) - Math.ceil(a) + 1 }, (_, i) => Math.ceil(a) + i)
+  // One unit per grid line, or ten when the range is long (percentages, prices).
+  const unit = (a: number, b: number) => (b - a > 30 ? 10 : 1)
+  const ticks = (a: number, b: number) => {
+    const u = unit(a, b)
+    return Array.from({ length: Math.floor(b / u) - Math.ceil(a / u) + 1 }, (_, i) => (Math.ceil(a / u) + i) * u)
+  }
 
   return (
     <div>
@@ -82,7 +87,7 @@ export function GraphExplorer({ task, onReached }: { task: GraphTask; onReached:
         {ticks(y0, y1).map((v) => <line key={`y${v}`} y1={py(v)} y2={py(v)} x1={0} x2={W} stroke="var(--color-border)" strokeWidth={v === 0 ? 0 : 0.6} />)}
         <path d={`M0 ${py(0)}H${W}M${px(0)} 0V${H}`} stroke="var(--color-text-muted)" strokeWidth={1.2} />
         <g fill="var(--color-text-muted)" fontSize={10} textAnchor="middle">
-          {ticks(x0, x1).filter((v) => v % 2 === 0 && v !== 0).map((v) => <text key={v} x={px(v)} y={py(0) + 12}>{fmt(v)}</text>)}
+          {ticks(x0, x1).filter((v) => v % (2 * unit(x0, x1)) === 0 && v !== 0).map((v) => <text key={v} x={px(v)} y={py(0) + 12}>{fmt(v)}</text>)}
         </g>
         {task.curves.map((c, i) => <path key={i} d={path(c.fn)} stroke={COLORS[i]} strokeWidth={2.4} {...(c.dashed ? { strokeDasharray: '6 5' } : {})} />)}
         {!task.slider && <line x1={px(x)} x2={px(x)} y1={0} y2={H} stroke="var(--color-text)" strokeWidth={1} strokeDasharray="2 3" />}

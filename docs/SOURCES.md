@@ -58,12 +58,13 @@ with enough exercises (5 or more).
 | Mathematics, 10 | 34 | 34 | 14 | none |
 | Mathematics, 11 | 40 | 40 | 8 | none |
 | Mathematics, 12 | 42 | 38 | 3 | the whole 2026 paper, science profile (100 points) |
-| Mathematics, 9 | 5 | textbook is searchable | 0 | the whole 2026 paper, main session (50 points) |
+| Mathematics, 9 | 34 | 34 | 34 | the whole 2026 paper, main session (50 points) |
 | Biology, chemistry, Russian; history below grade 10 | no lyceum topic lists | textbooks are searchable | 0 | none |
 
 The grade 11 exercises cover the topics the 2027 mathematics programme examines most directly: progressions,
 limits, derivatives, extrema, complex numbers, determinants. Solid geometry of grade 11 has no exercises yet.
-Interactive lessons: 14, each four or five screens. Mathematics, grade 10: inscribed angles, modulus, quadratic,
+Interactive lessons: 24, each four or five screens. Mathematics, grade 9: cancelling fractions, parabola,
+discriminant, rational equations, systems, inequalities, probability, percentages, area of a triangle, cone; grade 10: inscribed angles, modulus, quadratic,
 irrational, exponential and logarithmic topics; grade 11: progressions, limits, tangents, extrema; grade 12:
 antiderivatives. Romanian, grade 9: reflexive verbs, agreement, the greeting card.
 The grade 9 Romanian exercises were written after the task types of the 2026 papers, not from a textbook.

@@ -1,5 +1,5 @@
 import type { Subject } from '@/types'
-import { math10Modules, math10Topics, math11Modules, math11Topics, math12Modules, math12Topics } from '@/data/curriculum/math/lyceum'
+import { math9Modules, math9Topics, math10Modules, math10Topics, math11Modules, math11Topics, math12Modules, math12Topics } from '@/data/curriculum/math/lyceum'
 
 /**
  * Mathematics — grades 9 (algebra/geometry foundations) and 12 (BAC,
@@ -80,72 +80,6 @@ export const mathSubject: Subject = {
   ],
   topicTree: [
     {
-      id: 'math-real-numbers',
-      subjectId: 'math',
-      title: {
-        en: 'Real numbers',
-        ru: 'Множество действительных чисел',
-        ro: 'Mulțimea numerelor reale',
-      },
-      skillArea: 'algebra',
-      prerequisites: [],
-      difficulty: 'basic',
-      gradeLevel: 9,
-      examRelevance: 'core',
-    },
-    {
-      id: 'math-algebraic-expressions',
-      subjectId: 'math',
-      title: {
-        en: 'Algebraic expressions',
-        ru: 'Алгебраические выражения',
-        ro: 'Expresii algebrice',
-      },
-      skillArea: 'algebra',
-      prerequisites: ['math-real-numbers'],
-      difficulty: 'basic',
-      gradeLevel: 9,
-      examRelevance: 'core',
-    },
-    {
-      id: 'math-equations-quadratic',
-      subjectId: 'math',
-      title: {
-        en: 'Equations reducible to quadratic',
-        ru: 'Уравнения, приводимые к квадратным',
-        ro: 'Ecuații reductibile la ecuația de gradul II',
-      },
-      skillArea: 'algebra',
-      prerequisites: ['math-algebraic-expressions'],
-      difficulty: 'intermediate',
-      gradeLevel: 9,
-      examRelevance: 'core',
-    },
-    {
-      id: 'math-functions',
-      subjectId: 'math',
-      title: { en: 'Numeric functions & graphs', ru: 'Числовые функции и графики', ro: 'Funcții numerice și grafice' },
-      skillArea: 'functions',
-      prerequisites: ['math-algebraic-expressions'],
-      difficulty: 'intermediate',
-      gradeLevel: 9,
-      examRelevance: 'high',
-    },
-    {
-      id: 'math-geometry-circle',
-      subjectId: 'math',
-      title: {
-        en: 'Circle geometry (inscribed angles, tangents)',
-        ru: 'Геометрия окружности (вписанные углы, касательные)',
-        ro: 'Geometria cercului (unghiuri înscrise, tangente)',
-      },
-      skillArea: 'geometry',
-      prerequisites: [],
-      difficulty: 'intermediate',
-      gradeLevel: 9,
-      examRelevance: 'high',
-    },
-    {
       id: 'math-calculus-antiderivative',
       subjectId: 'math',
       title: {
@@ -154,7 +88,7 @@ export const mathSubject: Subject = {
         ro: 'Primitive / integrale',
       },
       skillArea: 'calculus',
-      prerequisites: ['math-functions'],
+      prerequisites: [],
       difficulty: 'advanced',
       gradeLevel: 12,
       examRelevance: 'core',
@@ -182,7 +116,7 @@ export const mathSubject: Subject = {
         ro: 'Matematică aplicată: buget, profit, dobândă',
       },
       skillArea: 'applied',
-      prerequisites: ['math-real-numbers'],
+      prerequisites: [],
       difficulty: 'intermediate',
       gradeLevel: 12,
       examRelevance: 'core',
@@ -197,10 +131,11 @@ export const mathSubject: Subject = {
       gradeLevel: 12,
       examRelevance: 'core',
     },
+    ...math9Topics,
     ...math10Topics,
     ...math11Topics,
     ...math12Topics,
   ],
-  modules: [...math10Modules, ...math11Modules, ...math12Modules],
+  modules: [...math9Modules, ...math10Modules, ...math11Modules, ...math12Modules],
   metadata: { supportLanguage: 'ru' },
 }

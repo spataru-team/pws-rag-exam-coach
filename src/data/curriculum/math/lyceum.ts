@@ -1,25 +1,124 @@
 import type { CurriculumModule, Topic } from '@/types'
 
 /**
- * Mathematics, grades 10–12 (Russian-medium lyceum).
+ * Mathematics, grades 9–12 (Russian-medium schools).
  *
  * SOURCE: the structure of the approved textbooks, all written to the 2019 lyceum curriculum:
+ *   - grade 9: «Математика», 9 кл., 2024, рус. (ctice id 654): modules = the chapters of its Algebra and Geometry parts;
  *   - grade 10: «Математика», 10 кл., 2025, рус. (ctice id 675);
  *   - grade 11: «Математика», 11 кл., 2020, рус. (ctice id 409);
  *   - grade 12: «Математика», 12 кл., 2023, рус. (ctice id 540).
  * Modules = the textbook's «Модуль 1…», topics = its numbered sections (§). The end-of-module
  * review exercises and «Итоговый тест» pages belong to the last section's page range.
  * `metadata.page` = first PRINTED page of the section, from the PDF outline (printed = PDF − 1 in
- * all three books, checked against the page headers).
+ * all four books, checked against the page headers).
  * The books serve every track: real-profile material is marked inside the lessons, so no
  * `profiles` are set on modules or topics.
  */
+const SRC9 = 'Учебник «Математика», 9 кл., 2024, рус. (ctice id 654)'
 const SRC10 = 'Учебник «Математика», 10 кл., 2025, рус. (ctice id 675)'
 const SRC11 = 'Учебник «Математика», 11 кл., 2020, рус. (ctice id 409)'
 const SRC12 = 'Учебник «Математика», 12 кл., 2023, рус. (ctice id 540)'
 
 type L = [ru: string, en: string, page: number]
 interface Unit { ru: string; en: string; lessons: L[] }
+
+const GRADE9: Unit[] = [
+  {
+    ru: 'Алгебра: действительные числа',
+    en: 'Algebra: real numbers',
+    lessons: [
+      ['Множество действительных чисел', 'The set of real numbers', 4],
+      ['Действия над действительными числами', 'Operations on real numbers', 9],
+      ['Степени и корни', 'Powers and roots', 13],
+    ],
+  },
+  {
+    ru: 'Алгебра: алгебраические отношения',
+    en: 'Algebra: algebraic fractions',
+    lessons: [
+      ['Понятие алгебраического отношения', 'The notion of an algebraic fraction', 20],
+      ['Основное свойство алгебраического отношения. Сокращение', 'The basic property; cancelling', 23],
+      ['Арифметические действия над алгебраическими отношениями', 'Operations on algebraic fractions', 25],
+      ['Тождественные преобразования алгебраических выражений', 'Identical transformations of expressions', 28],
+    ],
+  },
+  {
+    ru: 'Алгебра: функции',
+    en: 'Algebra: functions',
+    lessons: [
+      ['Понятие функции', 'The notion of a function', 32],
+      ['Числовые функции', 'Numerical functions', 36],
+      ['Функция II степени', 'The quadratic function', 42],
+      ['Функция f(x)=x³', 'The function f(x)=x³', 58],
+    ],
+  },
+  {
+    ru: 'Алгебра: уравнения и системы уравнений',
+    en: 'Algebra: equations and systems',
+    lessons: [
+      ['Уравнения I степени', 'Linear equations', 63],
+      ['Уравнения II степени с одним неизвестным', 'Quadratic equations', 67],
+      ['Дробно-рациональные уравнения', 'Rational equations', 72],
+      ['Системы уравнений', 'Systems of equations', 74],
+      ['Решение задач с помощью уравнений и систем', 'Word problems with equations and systems', 78],
+    ],
+  },
+  {
+    ru: 'Алгебра: неравенства и системы неравенств',
+    en: 'Algebra: inequalities and systems',
+    lessons: [
+      ['Неравенства и системы неравенств I степени', 'Linear inequalities and systems', 84],
+      ['Неравенства II степени. Метод интервалов', 'Quadratic inequalities; the interval method', 90],
+    ],
+  },
+  {
+    ru: 'Алгебра: вероятность, статистика, финансы',
+    en: 'Algebra: probability, statistics, finance',
+    lessons: [
+      ['Понятие события', 'The notion of an event', 97],
+      ['Понятие вероятности', 'The notion of probability', 101],
+      ['Элементы математической статистики', 'Elements of statistics', 105],
+      ['Проценты. Прибыль. НДС. Бюджет и кредиты', 'Percentages, profit, VAT, budget and loans', 107],
+    ],
+  },
+  {
+    ru: 'Геометрия: окружность',
+    en: 'Geometry: the circle',
+    lessons: [
+      ['Окружность: элементы, касательная, взаимное расположение', 'The circle: elements, tangent, mutual position', 118],
+      ['Углы, вписанные в окружность', 'Angles inscribed in a circle', 124],
+    ],
+  },
+  {
+    ru: 'Геометрия: площади',
+    en: 'Geometry: areas',
+    lessons: [
+      ['Понятие площади. Площадь параллелограмма', 'Area; the area of a parallelogram', 131],
+      ['Площадь треугольника', 'The area of a triangle', 133],
+      ['Площадь трапеции', 'The area of a trapezium', 134],
+      ['Площадь правильного многоугольника. Длина окружности и площадь круга', 'Regular polygons; circumference and area of a disc', 135],
+    ],
+  },
+  {
+    ru: 'Геометрия: многогранники',
+    en: 'Geometry: polyhedra',
+    lessons: [
+      ['Многогранники', 'Polyhedra', 140],
+      ['Призма', 'The prism', 142],
+      ['Пирамида. Усеченная пирамида', 'The pyramid; the truncated pyramid', 148],
+    ],
+  },
+  {
+    ru: 'Геометрия: круглые тела',
+    en: 'Geometry: round solids',
+    lessons: [
+      ['Цилиндр', 'The cylinder', 156],
+      ['Конус. Усеченный конус', 'The cone; the truncated cone', 161],
+      ['Сфера и шар', 'The sphere and the ball', 166],
+    ],
+  },
+]
 
 const GRADE10: Unit[] = [
   {
@@ -311,9 +410,9 @@ const GRADE12: Unit[] = [
 ]
 
 /** Modules whose topics are central to the BAC math paper get examRelevance 'high'. */
-const HIGH_RELEVANCE: Record<number, number[]> = { 10: [3, 7, 8], 11: [1, 2, 4, 5, 6, 7], 12: [1, 2, 3, 4, 5] }
+const HIGH_RELEVANCE: Record<number, number[]> = { 9: [1, 2, 3, 4, 5, 6, 8, 9, 10], 10: [3, 7, 8], 11: [1, 2, 4, 5, 6, 7], 12: [1, 2, 3, 4, 5] }
 
-function build(grade: 10 | 11 | 12, units: Unit[], src: string): { modules: CurriculumModule[]; topics: Topic[] } {
+function build(grade: 9 | 10 | 11 | 12, units: Unit[], src: string): { modules: CurriculumModule[]; topics: Topic[] } {
   const modules = units.map((u, i): CurriculumModule => ({
     id: `math${grade}-m${i + 1}`,
     subjectId: 'math',
@@ -339,10 +438,13 @@ function build(grade: 10 | 11 | 12, units: Unit[], src: string): { modules: Curr
   return { modules, topics }
 }
 
+const g9 = build(9, GRADE9, SRC9)
 const g10 = build(10, GRADE10, SRC10)
 const g11 = build(11, GRADE11, SRC11)
 const g12 = build(12, GRADE12, SRC12)
 
+export const math9Modules = g9.modules
+export const math9Topics = g9.topics
 export const math10Modules = g10.modules
 export const math10Topics = g10.topics
 export const math11Modules = g11.modules

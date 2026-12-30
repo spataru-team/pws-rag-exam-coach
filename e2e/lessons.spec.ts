@@ -7,7 +7,7 @@ import { onboard } from './helpers'
 for (const lesson of allLessons()) {
   test(`lesson ${lesson.topicId} is passed step by step`, async ({ page }) => {
     const math = (lesson.subjectId ?? 'math') === 'math'
-    await onboard(page, math ? { grade: 10, profile: 'real', subject: 'Mathematics' } : { grade: 9, subject: 'Romanian language' })
+    await onboard(page, math && lesson.topicId.startsWith('math9') ? { grade: 9, subject: 'Mathematics' } : math ? { grade: 10, profile: 'real', subject: 'Mathematics' } : { grade: 9, subject: 'Romanian language' })
     await page.goto(`/lesson?topic=${lesson.topicId}`)
     for (const [i, step] of lesson.steps.entries()) {
       const card = page.locator(`[data-lesson-step="${i + 1}"]`)

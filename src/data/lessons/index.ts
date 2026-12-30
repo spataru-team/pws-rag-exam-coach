@@ -1,5 +1,6 @@
 import type { GeoFigure, InterfaceLanguage, MathAnswer, SubjectId, XY } from '@/types'
 import { extraneousRoot } from './extraneousRoot'
+import { grade9Lessons } from './math9'
 import { grade10Lessons } from './math10'
 import { grade11Lessons } from './math11'
 import { romanian9Lessons } from './romanian9'
@@ -53,7 +54,7 @@ export interface FigureTask extends SliderTask {
 export interface LessonDef { subjectId?: SubjectId; topicId: string; title: Text; page?: number; steps: LessonStep[] }
 
 const LESSONS: Record<string, LessonDef> = Object.fromEntries(
-  [...romanian9Lessons, extraneousRoot, ...grade10Lessons, ...grade11Lessons].map((l) => [l.topicId, l]),
+  [...romanian9Lessons, extraneousRoot, ...grade9Lessons, ...grade10Lessons, ...grade11Lessons].map((l) => [l.topicId, l]),
 )
 
 export const hasLesson = (topicId: string): boolean => topicId in LESSONS

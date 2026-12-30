@@ -228,6 +228,7 @@
     "export": "Exportă statisticile"
   },
   "exam": {
+    "choosePaper": "Lucrarea:",
     "title": "Examen de probă",
     "start": "Începe examenul de probă",
     "intro": "Variantă autentică din anii trecuți. {{points}} puncte, {{minutes}} minute.",
@@ -460,6 +461,8 @@
     "page": "manual, p. {{page}}",
     "left": "stânga",
     "right": "dreapta",
-    "slider": "Valoarea lui x"
+    "slider": "Valoarea lui x",
+    "answer": "Răspuns",
+    "sliderOf": "Cursor: {{name}}"
   }
 }

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "math9-sb26-2",
+    "pdf": "09_mat_test_ru_sb26.pdf",
+    "page": 2,
+    "bbox": [
+      418,
+      370.5,
+      556,
+      496
+    ],
+    "width": 430,
+    "height": 396
+  },
+  {
+    "id": "math9-sb26-5",
+    "pdf": "09_mat_test_ru_sb26.pdf",
+    "page": 3,
+    "bbox": [
+      418,
+      315.5,
+      521,
+      416
+    ],
+    "width": 330,
+    "height": 322
+  },
+  {
+    "id": "math9-sb26-8",
+    "pdf": "09_mat_test_ru_sb26.pdf",
+    "page": 4,
+    "bbox": [
+      327,
+      357,
+      512,
+      452
+    ],
+    "width": 580,
+    "height": 301
+  },
+  {
+    "id": "math9-sb26-10",
+    "pdf": "09_mat_test_ru_sb26.pdf",
+    "page": 5,
+    "bbox": [
+      370,
+      362,
+      508,
+      508
+    ],
+    "width": 432,
+    "height": 447
+  }
+]

@@ -51,11 +51,17 @@ export function gradeShortDeterministic(item: ExamItem, answer: string): BaremRe
   }
 }
 
+/** A number is compared as a number ("a = −4" fits "-4", "4" does not); anything else as text. */
+function slotMatches(accepted: string, given: string): boolean {
+  if (/^[-−]?\d+$/.test(accepted)) return answersEquivalent(accepted, given.slice(given.lastIndexOf('=') + 1).replace(/^[\s(]+/, ''))
+  return normalizeForMatch(accepted) === normalizeForMatch(given)
+}
+
 /** Position-by-position grading for `answerSlots` (see ExamItem): an equal share of
  * maxPoints per position whose answer matches that position's accepted variants. */
 function gradeSlots(item: ExamItem, slots: string[][], answer: string): BaremResult {
-  const given = answer.split(/[\n,;/]+/).map(normalizeForMatch).filter((t) => t.length > 0)
-  const right = slots.filter((variants, i) => given[i] !== undefined && variants.map(normalizeForMatch).includes(given[i]!)).length
+  const given = answer.split(/[\n,;/]+/).filter((t) => normalizeForMatch(t).length > 0)
+  const right = slots.filter((variants, i) => given[i] !== undefined && variants.some((v) => slotMatches(v, given[i]!))).length
   const awarded = Math.round(((right * item.maxPoints) / slots.length) * 100) / 100
   const comment =
     right === slots.length

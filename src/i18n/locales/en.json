@@ -228,6 +228,7 @@
     "export": "Export stats"
   },
   "exam": {
+    "choosePaper": "Paper:",
     "title": "Mock exam",
     "start": "Start mock exam",
     "intro": "Authentic past-year paper. {{points}} points, {{minutes}} minutes.",
@@ -460,6 +461,8 @@
     "page": "textbook, p. {{page}}",
     "left": "left",
     "right": "right",
-    "slider": "Value of x"
+    "slider": "Value of x",
+    "answer": "Answer",
+    "sliderOf": "Slider: {{name}}"
   }
 }

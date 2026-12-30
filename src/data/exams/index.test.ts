@@ -1,14 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import { examPapersForSubject, examPapersForStudent, getExamPaper } from './index'
 
+const GRADE9 = ['ro-pr26', 'ro-sb26', 'ro-ss26', 'ro-es26-1', 'ro-es26-2']
+
 describe('exam paper registry', () => {
   it('still defaults romanian[0] to pr26 (existing /exam behavior unchanged)', () => {
     expect(examPapersForSubject('romanian')[0]?.id).toBe('ro-pr26')
   })
 
-  it('registers sb26 alongside pr26, then the grade-10 summative models', () => {
+  it('registers the five official 2026 papers, then the grade-10 summative models', () => {
     const ids = examPapersForSubject('romanian').map((p) => p.id)
-    expect(ids).toEqual(['ro-pr26', 'ro-sb26', 'ro10-sa', 'ro10-sb'])
+    expect(ids).toEqual([...GRADE9, 'ro10-sa', 'ro10-sb'])
   })
 
   it('getExamPaper finds sb26 by id', () => {
@@ -29,18 +31,19 @@ describe('exam paper registry', () => {
   it('profile-agnostic papers (no profile set) pass any profile filter', () => {
     // romanian's papers carry no `profile` at all (grade 9, no split) — neither
     // filter value should exclude them.
-    const all = ['ro-pr26', 'ro-sb26', 'ro10-sa', 'ro10-sb']
+    const all = [...GRADE9, 'ro10-sa', 'ro10-sb']
     expect(examPapersForSubject('romanian', 'real').map((p) => p.id)).toEqual(all)
     expect(examPapersForSubject('romanian', 'umanist').map((p) => p.id)).toEqual(all)
   })
 
   it("math-sb26 is tagged profile 'real' and survives a matching filter", () => {
-    expect(examPapersForSubject('math', 'real').map((p) => p.id)).toEqual(['math-sb26'])
+    expect(examPapersForSubject('math', 'real').map((p) => p.id)).toEqual(['math-sb26', 'math9-sb26'])
+    expect(examPapersForStudent('math', { grade: 9 }).map((p) => p.id)).toEqual(['math9-sb26'])
   })
 
   it('examPapersForStudent: the student\'s grade picks the paper set', () => {
     expect(examPapersForStudent('romanian', { grade: 10 }).map((p) => p.id)).toEqual(['ro10-sa', 'ro10-sb'])
-    expect(examPapersForStudent('romanian', { grade: 9 }).map((p) => p.id)).toEqual(['ro-pr26', 'ro-sb26'])
+    expect(examPapersForStudent('romanian', { grade: 9 }).map((p) => p.id)).toEqual(GRADE9)
     expect(examPapersForStudent('romanian', { grade: 10, profile: 'umanist' })[0]?.id).toBe('ro10-sa')
   })
 

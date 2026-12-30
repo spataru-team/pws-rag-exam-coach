@@ -22,7 +22,7 @@ test('geometry check shows drawings that fit the screen and accepts the answers'
 
 test('interactive lesson: every step needs an action, then leads to the check', async ({ page }) => {
   await page.goto('/path')
-  await page.getByRole('button', { name: /^Lesson:/ }).click()
+  await page.getByRole('button', { name: /^Lesson: Radical and power functions/ }).click()
   const next = page.getByRole('button', { name: 'Next', exact: true })
   const slideTo = async (x: string) => page.getByRole('slider').fill(x)
   await expect(next).toBeDisabled()

@@ -206,7 +206,7 @@ export function QuickItemView({ item, index, response, onChange, result, readabl
               {result.diagnosis.kind === 'extraRoot' && hasLesson(item.topicId) && <> <LessonLink topicId={item.topicId}>{t('lesson.why')}</LessonLink></>}
             </>
           )}
-          {' '}· {t('check.page', { page: item.source.page })}
+          {' '}· {item.source.page ? t('check.page', { page: item.source.page }) : item.source.ref}
           {item.explanation && <><br />{item.explanation}</>}
         </p>
       )}

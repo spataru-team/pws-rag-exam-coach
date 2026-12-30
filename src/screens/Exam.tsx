@@ -31,12 +31,17 @@ export function Exam() {
   // unfiltered [0] rather than showing "no paper" when one does technically exist.
   // ?paper=ID (e.g. a module paper opened from "My path") wins when it belongs to the current
   // subject; otherwise the student's grade picks the paper set (grade 10 → grade-10 papers).
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const requestedId = params.get('paper')
   const paper = profile
     ? ((requestedId ? examPapersForSubject(profile.currentSubjectId).find((p) => p.id === requestedId) : undefined) ??
       examPapersForStudent(profile.currentSubjectId, { grade: profile.grade, profile: profile.curriculumProfile })[0])
     : undefined
+  // The papers of the student's grade, to choose from before starting. Module papers of one grade
+  // stay out of the list: they are opened from their module in "My path".
+  const choices = profile
+    ? examPapersForStudent(profile.currentSubjectId, { grade: profile.grade, profile: profile.curriculumProfile }).filter((p) => !p.moduleId)
+    : []
   const lang = profile?.interfaceLanguage ?? 'ru'
 
   const [phase, setPhase] = useState<Phase>('intro')
@@ -195,6 +200,15 @@ export function Exam() {
             </details>
           )}
           <FigureList assets={paper.sourceAssets} lang={lang} />
+          {choices.length > 1 && choices.includes(paper) && (
+            <p>
+              <label>{t('exam.choosePaper')}{' '}
+                <select value={paper.id} onChange={(e) => setParams({ paper: e.target.value }, { replace: true })}>
+                  {choices.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                </select>
+              </label>
+            </p>
+          )}
           <button type="button" className="primary" onClick={() => setPhase('inprogress')}>
             {t('exam.start')}
           </button>

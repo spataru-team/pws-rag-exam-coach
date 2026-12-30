@@ -26,7 +26,7 @@ The orders and programmes are published by the national exam agency: <https://an
 The agency publishes the 2026 papers with marking schemes in four sets: practice tests, pre-test, main session,
 supplementary session (<https://ance.gov.md/clasa-sesiunea-examen/clasa-12>, `/clasa-9`). Take the links from
 those pages, not from guessed file names. Papers in mathematics, history, Romanian (minority-language schools)
-and English were downloaded for study on 30 December 2026; the trainer has the three listed below.
+and English were downloaded for study on 30 December 2026; the trainer has the seven listed below.
 
 ## Curriculum
 
@@ -51,16 +51,20 @@ with enough exercises (5 or more).
 
 | Subject, grade | Topics | With material | With exercises | Papers with a marking scheme |
 |---|---|---|---|---|
-| Romanian (minority-language schools), 9 | 9 | 2 | 0 | 2 official (2026) |
+| Romanian (minority-language schools), 9 | 9 | 2 | 9 | all 5 official papers of 2026 |
 | Romanian (minority-language schools), 10 | 16 | 16 | 16 | 2 model papers |
 | History, 10 / 11 / 12 | 94 / 53 / 60 | all | all | 10 module papers in grade 10 |
 | English, 10 / 11 / 12 | 30 / 30 / 30 | all | all | none |
 | Mathematics, 10 | 34 | 34 | 14 | none |
 | Mathematics, 11 | 40 | 40 | 8 | none |
 | Mathematics, 12 | 42 | 38 | 3 | the whole 2026 paper, science profile (100 points) |
-| Biology, chemistry, Russian; mathematics and history below grade 10 | no lyceum topic lists | textbooks are searchable | 0 | none |
+| Mathematics, 9 | 5 | textbook is searchable | 0 | the whole 2026 paper, main session (50 points) |
+| Biology, chemistry, Russian; history below grade 10 | no lyceum topic lists | textbooks are searchable | 0 | none |
 
 The grade 11 exercises cover the topics the 2027 mathematics programme examines most directly: progressions,
 limits, derivatives, extrema, complex numbers, determinants. Solid geometry of grade 11 has no exercises yet.
-Interactive lessons: one, on extraneous roots (grade 10).
+Interactive lessons: 14, each four or five screens. Mathematics, grade 10: inscribed angles, modulus, quadratic,
+irrational, exponential and logarithmic topics; grade 11: progressions, limits, tangents, extrema; grade 12:
+antiderivatives. Romanian, grade 9: reflexive verbs, agreement, the greeting card.
+The grade 9 Romanian exercises were written after the task types of the 2026 papers, not from a textbook.
 There are no teaching videos.

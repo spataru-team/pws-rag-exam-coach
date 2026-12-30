@@ -4,9 +4,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppStore } from '@/app/store'
 import { MathInput } from '@/components/math/MathInput'
 import { MathText } from '@/components/math/MathText'
-import { GraphExplorer } from '@/components/math/GraphExplorer'
+import { FigureExplorer, GraphExplorer } from '@/components/math/GraphExplorer'
 import { lessonFor, type LessonStep } from '@/data/lessons'
 import { gradeFinal } from '@/learning/math/grade'
+import { textMatches } from '@/learning/quickGrader'
 import { loadMathParser } from '@/learning/math/parse'
 
 /** Interactive lesson (?topic=ID): a few screens, each with something to do. Works offline, no AI. */
@@ -31,7 +32,7 @@ export function Lesson() {
   return (
     <div>
       <h1>{lesson.title[lang]}</h1>
-      <p className="muted">{t('lesson.step', { n: index + 1, total: lesson.steps.length })} · {t('lesson.page', { page: lesson.page })}</p>
+      <p className="muted">{t('lesson.step', { n: index + 1, total: lesson.steps.length })}{lesson.page && <> · {t('lesson.page', { page: lesson.page })}</>}</p>
       <section className="card" data-lesson-step={index + 1}>
         <h2 style={{ marginTop: 0 }}>{step.title[lang]}</h2>
         <p><MathText text={step.text[lang]} /></p>
@@ -55,6 +56,7 @@ function StepBody({ step, lang, ok, onSolved }: { step: LessonStep; lang: 'ru' |
   const [wrong, setWrong] = useState(false)
 
   if (step.kind === 'graph') return <GraphExplorer task={step.graph} onReached={onSolved} />
+  if (step.kind === 'figure') return <FigureExplorer task={step.figure} onReached={onSolved} />
   if (step.kind === 'choice') {
     return (
       <div>
@@ -65,6 +67,16 @@ function StepBody({ step, lang, ok, onSolved }: { step: LessonStep; lang: 'ru' |
           </label>
         ))}
         {!ok && picked !== undefined && picked !== step.correct && <p className="warning"><MathText text={step.retry[lang]} /></p>}
+      </div>
+    )
+  }
+  if (step.kind === 'text') {
+    return (
+      <div>
+        <input type="text" aria-label={t('lesson.answer')} lang="ro" autoCapitalize="none" autoComplete="off" value={value} disabled={ok} style={{ width: '100%', marginBottom: '0.5rem' }}
+          onChange={(e) => { setValue(e.target.value); setWrong(false) }} />
+        {!ok && <button type="button" disabled={!value.trim()} onClick={() => (textMatches(value, step.accepted, true) ? onSolved() : setWrong(true))}>{t('check.submit')}</button>}
+        {!ok && wrong && <p className="warning"><MathText text={step.retry[lang]} /></p>}
       </div>
     )
   }

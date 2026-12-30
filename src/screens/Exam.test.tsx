@@ -63,7 +63,7 @@ describe('Exam screen — paper chosen by the student\'s grade', () => {
   it('a grade-10 student gets the grade-10 model paper, labelled as a model, not a past paper', async () => {
     useAppStore.setState({ profile: { ...profile, grade: 10 } as StudentProfile })
     render(<Exam />)
-    expect(await screen.findByText(/model A: Biblioteca din pod/)).toBeInTheDocument()
+    expect(await screen.findByText(/model A: Biblioteca din pod/, { selector: 'p' })).toBeInTheDocument()
     expect(screen.getByText(/Модельный вариант/)).toBeInTheDocument()
     expect(screen.queryByText(/Реальный прошлогодний/)).not.toBeInTheDocument()
   })

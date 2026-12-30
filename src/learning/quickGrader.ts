@@ -19,7 +19,7 @@ function normalizeStrict(s: string): string {
     .trim()
 }
 
-function textMatches(answer: string | undefined, accepted: string[], strict: boolean | undefined): boolean {
+export function textMatches(answer: string | undefined, accepted: string[], strict: boolean | undefined): boolean {
   if (!answer || !answer.trim()) return false
   const norm = strict ? normalizeStrict : normalizeForMatch
   const a = norm(answer)
@@ -103,7 +103,7 @@ export function validateQuickItem(item: QuickItem): string[] {
   const p: string[] = []
   if (!item.id) p.push('id missing')
   if (!item.prompt?.trim()) p.push('prompt missing')
-  if (!item.source || !(item.source.page > 0)) p.push('source.page missing')
+  if (!item.source || (!((item.source.page ?? 0) > 0) && !(item.source.page === undefined && item.source.ref))) p.push('source.page missing')
   const dupes = (xs: string[]) => new Set(xs.map((x) => x.trim().toLowerCase())).size !== xs.length
   switch (item.type) {
     case 'mcq':

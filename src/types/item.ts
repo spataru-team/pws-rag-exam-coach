@@ -42,8 +42,8 @@ interface QuickItemBase {
   /** Language the item is written in (Romanian items in ro, history items in ru, …). */
   lang: 'ro' | 'ru' | 'en'
   prompt: string
-  /** Where the answer can be checked: printed textbook page (+ optional note). */
-  source: { page: number; ref?: string }
+  /** Where the answer can be checked: a printed textbook page, or (no textbook in the packs) `ref`, in words. */
+  source: { page?: number; ref?: string }
   /** Shown after answering. */
   explanation?: string
   /** Drawing to the task (geometry). The prompt alone must carry all the data. */

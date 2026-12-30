@@ -1,0 +1,210 @@
+import type { LessonDef } from './index'
+import { L, same } from './text'
+
+const cubic = (x: number) => x ** 3 - 3 * x
+/** Tangent to `f` at `a`, given its slope there. */
+const line = (f: (x: number) => number, slope: (x: number) => number) => (x: number, a: number) => f(a) + slope(a) * (x - a)
+
+/** Grades 11 and 12 (textbooks ctice 409, 540). */
+export const grade11Lessons: LessonDef[] = [
+  {
+    topicId: 'math11-m1-t2',
+    page: 14,
+    title: L('Сумма прогрессии без сложения', 'The sum of a progression without adding', 'Suma progresiei fără adunare'),
+    steps: [
+      {
+        kind: 'choice',
+        title: L('Складываем с двух концов', 'Add from both ends', 'Adunăm din ambele capete'),
+        text: L('Надо найти $1+2+3+\\ldots+10$. Сложите пары: $1+10$, $2+9$, $3+8$. Что заметили?', 'We need $1+2+3+\\ldots+10$. Add the pairs $1+10$, $2+9$, $3+8$. What do you notice?', 'Trebuie să aflăm $1+2+3+\\ldots+10$. Adunați perechile $1+10$, $2+9$, $3+8$. Ce observați?'),
+        options: [L('Суммы растут', 'The sums grow', 'Sumele cresc'), L('Все суммы равны', 'All the sums are equal', 'Toate sumele sunt egale'), L('Суммы уменьшаются', 'The sums get smaller', 'Sumele scad')],
+        correct: 1,
+        retry: L('Посчитайте первые две пары.', 'Work out the first two pairs.', 'Calculați primele două perechi.'),
+        done: L('Каждая пара даёт $11$: слева число выросло на $1$, справа уменьшилось на $1$.', 'Every pair gives $11$: on the left the number grew by $1$, on the right it fell by $1$.', 'Fiecare pereche dă $11$: în stânga numărul a crescut cu $1$, în dreapta a scăzut cu $1$.'),
+      },
+      {
+        kind: 'choice',
+        title: L('Сколько пар', 'How many pairs', 'Câte perechi'),
+        text: L('Чисел $10$, каждая пара равна $11$. Чему равна сумма?', 'There are $10$ numbers and each pair gives $11$. What is the sum?', 'Sunt $10$ numere, fiecare pereche dă $11$. Cu cât este egală suma?'),
+        options: [same('$110$'), same('$66$'), same('$55$')],
+        correct: 2,
+        retry: L('Из $10$ чисел получается не $10$ пар, а вдвое меньше.', 'From $10$ numbers we get not $10$ pairs but half as many.', 'Din $10$ numere nu obținem $10$ perechi, ci de două ori mai puține.'),
+        done: L('$5$ пар по $11$. Отсюда формула $S_n=\\frac{a_1+a_n}{2}\\cdot n$.', '$5$ pairs of $11$. Hence the formula $S_n=\\frac{a_1+a_n}{2}\\cdot n$.', '$5$ perechi a câte $11$. De aici formula $S_n=\\frac{a_1+a_n}{2}\\cdot n$.'),
+      },
+      {
+        kind: 'graph',
+        title: L('Складываем нечётные', 'Add odd numbers', 'Adunăm numere impare'),
+        text: L('Прогрессия $1;3;5;7;\\ldots$, то есть $a_n=2n-1$. Сколько членов надо взять, чтобы сумма стала $25$?', 'The progression is $1;3;5;7;\\ldots$, that is $a_n=2n-1$. How many terms are needed to make the sum $25$?', 'Progresia este $1;3;5;7;\\ldots$, adică $a_n=2n-1$. Câți termeni trebuie luați pentru ca suma să fie $25$?'),
+        done: L('Пять: $\\frac{1+9}{2}\\cdot 5=25$. Точки лежат на прямой: каждый шаг прибавляет одно и то же число.', 'Five: $\\frac{1+9}{2}\\cdot 5=25$. The points lie on a line: every step adds the same number.', 'Cinci: $\\frac{1+9}{2}\\cdot 5=25$. Punctele se află pe o dreaptă: fiecare pas adaugă același număr.'),
+        graph: { slider: { name: 'n', min: 1, max: 6 }, step: 1, start: 1, target: 5, curves: [{ fn: (x) => 2 * x - 1, latex: 'y=2x-1', dashed: true }], x: [0, 7], y: [-1, 12], dots: (n) => Array.from({ length: n }, (_, i) => [i + 1, 2 * i + 1]), compare: [{ latex: 'a_n', value: (n) => 2 * n - 1 }, { latex: 'S_n', value: (n) => n * n }] },
+      },
+      {
+        kind: 'answer',
+        title: L('Теперь сами', 'Now on your own', 'Acum singuri'),
+        text: L('В арифметической прогрессии $a_1=3$, $a_{10}=21$. Найдите сумму первых $10$ членов.', 'In an arithmetic progression $a_1=3$, $a_{10}=21$. Find the sum of the first $10$ terms.', 'Într-o progresie aritmetică $a_1=3$, $a_{10}=21$. Aflați suma primilor $10$ termeni.'),
+        answer: { kind: 'number', value: '120' },
+        retry: L('Одна пара: $3+21=24$. Сколько таких пар?', 'One pair: $3+21=24$. How many such pairs are there?', 'O pereche: $3+21=24$. Câte astfel de perechi sunt?'),
+        done: L('Да: $24\\cdot 5=120$.', 'Yes: $24\\cdot 5=120$.', 'Da: $24\\cdot 5=120$.'),
+      },
+    ],
+  },
+  {
+    topicId: 'math11-m2-t4',
+    page: 60,
+    title: L('Что скрывает 0/0', 'What 0/0 hides', 'Ce ascunde 0/0'),
+    steps: [
+      {
+        kind: 'graph',
+        title: L('Подходим к точке', 'Approach the point', 'Ne apropiem de punct'),
+        text: L('Функция $f(x)=\\frac{x^2-9}{x-3}$ при $x=3$ даёт $\\frac{0}{0}$. Подведите точку к $x=3$ и следите за значением.', 'At $x=3$ the function $f(x)=\\frac{x^2-9}{x-3}$ gives $\\frac{0}{0}$. Take the point to $x=3$ and watch the value.', 'Pentru $x=3$ funcția $f(x)=\\frac{x^2-9}{x-3}$ dă $\\frac{0}{0}$. Duceți punctul la $x=3$ și urmăriți valoarea.'),
+        done: L('В самой точке значения нет, в графике дырка. Но рядом значения всё ближе к $6$. Это число и есть предел.', 'At the point itself there is no value, the graph has a hole. But nearby the values get closer and closer to $6$. This number is the limit.', 'Chiar în punct nu există valoare, graficul are o „gaură”. Dar alături valorile sunt tot mai aproape de $6$. Acest număr este limita.'),
+        graph: { slider: { name: 'x', min: 0, max: 5 }, step: 0.25, start: 0, target: 3, curves: [{ fn: (x) => (Math.abs(x - 3) < 0.09 ? NaN : x + 3), latex: 'y=\\frac{x^2-9}{x-3}' }], x: [-1, 6], y: [-1, 9], dots: (x) => (x === 3 ? [] : [[x, x + 3]]), compare: [{ latex: 'f(x)', value: (x) => (x === 3 ? NaN : (x * x - 9) / (x - 3)) }] },
+      },
+      {
+        kind: 'choice',
+        title: L('Почему можно сокращать', 'Why we may cancel', 'De ce putem simplifica'),
+        text: L('$\\frac{(x-3)(x+3)}{x-3}=x+3$. Почему при вычислении предела мы вправе сократить на $x-3$?', '$\\frac{(x-3)(x+3)}{x-3}=x+3$. Why may we cancel $x-3$ when computing the limit?', '$\\frac{(x-3)(x+3)}{x-3}=x+3$. De ce, la calculul limitei, avem dreptul să simplificăm cu $x-3$?'),
+        options: [
+          L('$x$ приближается к $3$, но не равен $3$', '$x$ approaches $3$ but is not equal to $3$', '$x$ se apropie de $3$, dar nu este egal cu $3$'),
+          L('Ноль на ноль равно единице', 'Zero divided by zero is one', 'Zero împărțit la zero este unu'),
+          L('Сокращать можно всегда', 'Cancelling is always allowed', 'Simplificarea este permisă mereu'),
+        ],
+        correct: 0,
+        retry: L('Вспомните дырку в графике: какое значение $x$ в пределе не участвует?', 'Remember the hole in the graph: which value of $x$ takes no part in the limit?', 'Amintiți-vă de „gaura” din grafic: ce valoare a lui $x$ nu participă la limită?'),
+        done: L('Верно. Предел смотрит только на соседние точки, а там $x-3$ не равно нулю.', 'Right. The limit looks only at the neighbouring points, and there $x-3$ is not zero.', 'Corect. Limita privește doar punctele vecine, iar acolo $x-3$ nu este zero.'),
+      },
+      {
+        kind: 'choice',
+        title: L('Что значит неопределённость', 'What an indeterminate form means', 'Ce înseamnă nedeterminare'),
+        text: L('При подстановке получилось $\\frac{0}{0}$. Какой вывод верный?', 'Substitution gave $\\frac{0}{0}$. Which conclusion is right?', 'La înlocuire am obținut $\\frac{0}{0}$. Care concluzie este corectă?'),
+        options: [L('Предел равен нулю', 'The limit is zero', 'Limita este zero'), L('Предела нет', 'There is no limit', 'Limita nu există'), L('Выражение надо преобразовать', 'The expression must be transformed', 'Expresia trebuie transformată')],
+        correct: 2,
+        retry: L('У первого примера было $\\frac{0}{0}$, а предел оказался $6$.', 'The first example had $\\frac{0}{0}$, and the limit turned out to be $6$.', 'Primul exemplu avea $\\frac{0}{0}$, iar limita a fost $6$.'),
+        done: L('Да. $\\frac{0}{0}$ — не ответ, а знак, что нужен ещё шаг.', 'Yes. $\\frac{0}{0}$ is not an answer but a sign that one more step is needed.', 'Da. $\\frac{0}{0}$ nu este un răspuns, ci un semn că mai trebuie un pas.'),
+      },
+      {
+        kind: 'answer',
+        title: L('Теперь сами', 'Now on your own', 'Acum singuri'),
+        text: L('Вычислите $\\lim\\limits_{x\\to 2}\\frac{x^2-4}{x-2}$.', 'Compute $\\lim\\limits_{x\\to 2}\\frac{x^2-4}{x-2}$.', 'Calculați $\\lim\\limits_{x\\to 2}\\frac{x^2-4}{x-2}$.'),
+        answer: { kind: 'number', value: '4' },
+        retry: L('Разложите $x^2-4$ на множители и сократите.', 'Factor $x^2-4$ and cancel.', 'Descompuneți $x^2-4$ în factori și simplificați.'),
+        done: same('$(x-2)(x+2):(x-2)=x+2\\to 4$.'),
+      },
+    ],
+  },
+  {
+    topicId: 'math11-m4-t2',
+    page: 100,
+    title: L('Производная — это наклон', 'The derivative is a slope', 'Derivata este o pantă'),
+    steps: [
+      {
+        kind: 'graph',
+        title: L('Секущая становится касательной', 'A secant becomes a tangent', 'Secanta devine tangentă'),
+        text: L('Прямая проходит через две точки параболы: $x=1$ и $x=1+h$. Сближайте их: уменьшите $h$ до $0{,}1$.', 'The line goes through two points of the parabola: $x=1$ and $x=1+h$. Bring them together: reduce $h$ to $0{,}1$.', 'Dreapta trece prin două puncte ale parabolei: $x=1$ și $x=1+h$. Apropiați-le: micșorați $h$ până la $0{,}1$.'),
+        done: L('Наклон $k$ стал $2{,}1$ и идёт к $2$. Прямая почти касается параболы.', 'The slope $k$ became $2{,}1$ and goes to $2$. The line almost touches the parabola.', 'Panta $k$ a devenit $2{,}1$ și tinde spre $2$. Dreapta aproape atinge parabola.'),
+        graph: { slider: { name: 'h', min: 0.1, max: 1.5 }, step: 0.1, start: 1.5, target: 0.1, curves: [{ fn: (x) => x * x, latex: 'y=x^2' }, { fn: (x, h) => 1 + (2 + h) * (x - 1), latex: 'y=1+k(x-1)' }], x: [-2, 4], y: [-2, 8], dots: (h) => [[1, 1], [1 + h, (1 + h) ** 2]], compare: [{ latex: 'k', value: (h) => 2 + h }] },
+      },
+      {
+        kind: 'choice',
+        title: L('Считаем точно', 'Compute it exactly', 'Calculăm exact'),
+        text: L('$k=\\frac{(1+h)^2-1}{h}=2+h$. К какому числу стремится $k$ при $h\\to 0$?', '$k=\\frac{(1+h)^2-1}{h}=2+h$. What number does $k$ approach as $h\\to 0$?', '$k=\\frac{(1+h)^2-1}{h}=2+h$. Spre ce număr tinde $k$ când $h\\to 0$?'),
+        options: [same('$0$'), same('$2$'), same('$1$')],
+        correct: 1,
+        retry: L('Подставьте в $2+h$ очень маленькое $h$.', 'Put a very small $h$ into $2+h$.', 'Înlocuiți în $2+h$ un $h$ foarte mic.'),
+        done: L('Это и есть $f\'(1)=2$: производная — наклон касательной.', 'This is $f\'(1)=2$: the derivative is the slope of the tangent.', 'Aceasta este $f\'(1)=2$: derivata este panta tangentei.'),
+      },
+      {
+        kind: 'graph',
+        title: L('Едем по параболе', 'Travel along the parabola', 'Mergem pe parabolă'),
+        text: L('Теперь двигается точка касания $a$. Найдите, где наклон касательной равен $-2$.', 'Now the point of tangency $a$ moves. Find where the slope of the tangent is $-2$.', 'Acum se mișcă punctul de tangență $a$. Găsiți unde panta tangentei este $-2$.'),
+        done: L('$a=-1$: функция убывает, и наклон отрицательный. Для $f(x)=x^2$ всегда $f\'(a)=2a$.', '$a=-1$: the function falls and the slope is negative. For $f(x)=x^2$ it is always $f\'(a)=2a$.', '$a=-1$: funcția descrește și panta este negativă. Pentru $f(x)=x^2$ avem mereu $f\'(a)=2a$.'),
+        graph: { slider: { name: 'a', min: -2, max: 2 }, step: 0.25, start: 1, target: -1, curves: [{ fn: (x) => x * x, latex: 'y=x^2' }, { fn: line((x) => x * x, (x) => 2 * x), latex: 'y=f(a)+f\'(a)(x-a)' }], x: [-3, 3], y: [-3, 7], dots: (a) => [[a, a * a]], compare: [{ latex: 'f\'(a)', value: (a) => 2 * a }] },
+      },
+      {
+        kind: 'answer',
+        title: L('Теперь сами', 'Now on your own', 'Acum singuri'),
+        text: L('Чему равен угловой коэффициент касательной к графику $f(x)=x^2$ в точке с абсциссой $-3$?', 'What is the slope of the tangent to the graph of $f(x)=x^2$ at the point with abscissa $-3$?', 'Care este panta tangentei la graficul $f(x)=x^2$ în punctul de abscisă $-3$?'),
+        answer: { kind: 'number', value: '-6' },
+        retry: L('$f\'(x)=2x$. Подставьте $x=-3$.', '$f\'(x)=2x$. Put in $x=-3$.', '$f\'(x)=2x$. Înlocuiți $x=-3$.'),
+        done: same('$f\'(-3)=2\\cdot(-3)=-6$.'),
+      },
+    ],
+  },
+  {
+    topicId: 'math11-m5-t1',
+    page: 137,
+    title: L('Экстремум: одного нуля мало', 'An extremum: a zero is not enough', 'Extremul: un zero nu ajunge'),
+    steps: [
+      {
+        kind: 'graph',
+        title: L('Горизонтальная касательная', 'A horizontal tangent', 'Tangentă orizontală'),
+        text: L('$f(x)=x^3-3x$. Двигайте точку $a$ слева направо и остановитесь, когда касательная впервые станет горизонтальной.', '$f(x)=x^3-3x$. Move the point $a$ from left to right and stop when the tangent becomes horizontal for the first time.', '$f(x)=x^3-3x$. Mișcați punctul $a$ de la stânga la dreapta și opriți-vă când tangenta devine prima dată orizontală.'),
+        done: L('$a=-1$, и $f\'(-1)=0$. Это вершина «холма».', '$a=-1$, and $f\'(-1)=0$. This is the top of a hill.', '$a=-1$, iar $f\'(-1)=0$. Acesta este vârful „dealului”.'),
+        graph: { slider: { name: 'a', min: -2, max: 2 }, step: 0.25, start: -2, target: -1, curves: [{ fn: cubic, latex: 'y=x^3-3x' }, { fn: line(cubic, (x) => 3 * x * x - 3), latex: 'y=f(a)+f\'(a)(x-a)' }], x: [-3, 3], y: [-4, 4], dots: (a) => [[a, cubic(a)]], compare: [{ latex: 'f\'(a)', value: (a) => 3 * a * a - 3 }] },
+      },
+      {
+        kind: 'choice',
+        title: L('Максимум или минимум', 'Maximum or minimum', 'Maxim sau minim'),
+        text: L('Слева от $-1$ производная положительна, справа отрицательна. Что в точке $-1$?', 'To the left of $-1$ the derivative is positive, to the right it is negative. What is at $-1$?', 'La stânga lui $-1$ derivata este pozitivă, la dreapta este negativă. Ce avem în punctul $-1$?'),
+        options: [L('Локальный минимум', 'A local minimum', 'Minim local'), L('Локальный максимум', 'A local maximum', 'Maxim local'), L('Нельзя сказать', 'We cannot tell', 'Nu putem spune')],
+        correct: 1,
+        retry: L('Сначала функция растёт, потом убывает. Нарисуйте это в воздухе рукой.', 'First the function rises, then it falls. Draw it in the air with your hand.', 'Mai întâi funcția crește, apoi descrește. Desenați acest lucru în aer cu mâna.'),
+        done: L('Верно: росла, остановилась, пошла вниз.', 'Right: it rose, stopped and went down.', 'Corect: a crescut, s-a oprit și a început să descrească.'),
+      },
+      {
+        kind: 'graph',
+        title: L('Ловушка', 'A trap', 'O capcană'),
+        text: L('Теперь $f(x)=x^3$. Найдите точку, где касательная горизонтальна.', 'Now $f(x)=x^3$. Find the point where the tangent is horizontal.', 'Acum $f(x)=x^3$. Găsiți punctul în care tangenta este orizontală.'),
+        done: L('$f\'(0)=0$, но экстремума нет: функция росла и дальше растёт. Нужна смена знака производной.', '$f\'(0)=0$, but there is no extremum: the function was rising and keeps rising. The derivative must change its sign.', '$f\'(0)=0$, dar nu există extrem: funcția creștea și crește în continuare. Derivata trebuie să-și schimbe semnul.'),
+        graph: { slider: { name: 'a', min: -1.5, max: 1.5 }, step: 0.25, start: -1.5, target: 0, curves: [{ fn: (x) => x ** 3, latex: 'y=x^3' }, { fn: line((x) => x ** 3, (x) => 3 * x * x), latex: 'y=f(a)+f\'(a)(x-a)' }], x: [-3, 3], y: [-4, 4], dots: (a) => [[a, a ** 3]], compare: [{ latex: 'f\'(a)', value: (a) => 3 * a * a }] },
+      },
+      {
+        kind: 'answer',
+        title: L('Теперь сами', 'Now on your own', 'Acum singuri'),
+        text: L('Найдите точку локального минимума функции $f(x)=x^3-27x$.', 'Find the point of local minimum of the function $f(x)=x^3-27x$.', 'Aflați punctul de minim local al funcției $f(x)=x^3-27x$.'),
+        answer: { kind: 'number', value: '3' },
+        retry: L('$3x^2-27=0$ даёт две точки. В какой из них производная меняет знак с минуса на плюс?', '$3x^2-27=0$ gives two points. At which of them does the derivative change from minus to plus?', '$3x^2-27=0$ dă două puncte. În care dintre ele derivata trece de la minus la plus?'),
+        done: L('Да, $x=3$. В точке $-3$ — максимум.', 'Yes, $x=3$. At $-3$ there is a maximum.', 'Da, $x=3$. În punctul $-3$ este un maxim.'),
+      },
+    ],
+  },
+  {
+    topicId: 'math12-m1-t1',
+    page: 6,
+    title: L('Откуда берётся +C', 'Where +C comes from', 'De unde apare +C'),
+    steps: [
+      {
+        kind: 'choice',
+        title: L('Три функции', 'Three functions', 'Trei funcții'),
+        text: L('Найдите производные функций $x^2$, $x^2+1$ и $x^2-5$. Чем они отличаются?', 'Find the derivatives of $x^2$, $x^2+1$ and $x^2-5$. How do they differ?', 'Aflați derivatele funcțiilor $x^2$, $x^2+1$ și $x^2-5$. Prin ce diferă?'),
+        options: [L('Ничем: все равны $2x$', 'They do not: all are $2x$', 'Prin nimic: toate sunt $2x$'), L('Последним числом', 'By the last number', 'Prin ultimul număr'), L('Знаком', 'By the sign', 'Prin semn')],
+        correct: 0,
+        retry: L('Чему равна производная числа?', 'What is the derivative of a number?', 'Cu cât este egală derivata unui număr?'),
+        done: L('Значит, у функции $2x$ бесконечно много первообразных: $x^2+C$.', 'So the function $2x$ has infinitely many antiderivatives: $x^2+C$.', 'Deci funcția $2x$ are o infinitate de primitive: $x^2+C$.'),
+      },
+      {
+        kind: 'graph',
+        title: L('Выбираем одну', 'Choose one', 'Alegem una'),
+        text: L('Двигайте $C$, чтобы график $F(x)=x^2+C$ прошёл через точку $(1;3)$.', 'Move $C$ so that the graph of $F(x)=x^2+C$ goes through the point $(1;3)$.', 'Mișcați $C$ astfel încât graficul $F(x)=x^2+C$ să treacă prin punctul $(1;3)$.'),
+        done: L('$C=2$. Форма графика не менялась, он только ехал вверх и вниз.', '$C=2$. The shape of the graph did not change, it only moved up and down.', '$C=2$. Forma graficului nu s-a schimbat, el doar s-a deplasat în sus și în jos.'),
+        graph: { slider: { name: 'C', min: -3, max: 4 }, start: -1, target: 2, curves: [{ fn: (x, c) => x * x + c, latex: 'y=x^2+C' }], x: [-4, 4], y: [-4, 8], dots: () => [[1, 3]], compare: [{ latex: 'F(1)', value: (c) => 1 + c }] },
+      },
+      {
+        kind: 'choice',
+        title: L('Когда нужна C', 'When C is needed', 'Când este nevoie de C'),
+        text: L('В задании: «Найдите $\\int 2x\\,dx$». Какой ответ полный?', 'The task says: “Find $\\int 2x\\,dx$”. Which answer is complete?', 'În item: „Aflați $\\int 2x\\,dx$”. Care răspuns este complet?'),
+        options: [same('$x^2$'), same('$x^2+2$'), same('$x^2+C$')],
+        correct: 2,
+        retry: L('Неопределённый интеграл — это все первообразные сразу.', 'An indefinite integral is all the antiderivatives at once.', 'Integrala nedefinită înseamnă toate primitivele deodată.'),
+        done: L('Верно. А если дана точка графика, находят одно конкретное $C$.', 'Right. When a point of the graph is given, we find one particular $C$.', 'Corect. Iar dacă este dat un punct al graficului, aflăm un anumit $C$.'),
+      },
+      {
+        kind: 'answer',
+        title: L('Теперь сами', 'Now on your own', 'Acum singuri'),
+        text: L('Найдите первообразную $F(x)$ функции $f(x)=3x^2$, для которой $F(1)=5$.', 'Find the antiderivative $F(x)$ of the function $f(x)=3x^2$ for which $F(1)=5$.', 'Aflați primitiva $F(x)$ a funcției $f(x)=3x^2$ pentru care $F(1)=5$.'),
+        answer: { kind: 'expression', value: 'x^3+4', form: 'any' },
+        retry: L('$F(x)=x^3+C$. Подставьте $x=1$ и найдите $C$.', '$F(x)=x^3+C$. Put in $x=1$ and find $C$.', '$F(x)=x^3+C$. Înlocuiți $x=1$ și aflați $C$.'),
+        done: L('Да: $1+C=5$, значит $C=4$.', 'Yes: $1+C=5$, so $C=4$.', 'Da: $1+C=5$, deci $C=4$.'),
+      },
+    ],
+  },
+]

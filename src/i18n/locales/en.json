@@ -409,5 +409,57 @@
     "field": "Field {{n}}",
     "done": "Typed: {{n}} of {{max}}",
     "tab": "f(x) tab"
+  },
+  "trial": {
+    "title": "Trial: two ways of typing",
+    "intro": "Six equations and four questions, 15–20 minutes. We are testing the app, not you: there are no marks. You may solve on paper and type here. You can stop at any time.",
+    "privacy": "Only the participant code, your answers, times and the type of device are recorded. No name is needed. Nothing is sent by itself: at the end you hand the file over.",
+    "warmup": "First practise typing formulas (2–3 minutes)",
+    "code": "Participant code",
+    "consent": "My parents' consent (or mine, if I am 18) has been given to the organiser.",
+    "start": "Start",
+    "task": "Task {{n}} of {{total}}",
+    "mode": {
+      "answer": "In this part, type only the final answer.",
+      "steps": "In this part, type the solution line by line. The last line is the answer."
+    },
+    "solve": "Solve the equation.",
+    "unreadable": "Cannot read this: check brackets, empty boxes and signs. It does not count as an attempt.",
+    "wrong": "Not right yet.",
+    "again": "Fix it and check again: one attempt left.",
+    "next": "Next",
+    "skip": "Skip",
+    "survey": "Four questions",
+    "scale": "1 — not at all, 5 — yes, fully",
+    "q": {
+      "easeAnswer": "Typing only the answer was convenient",
+      "easeSteps": "Typing the solution line by line was convenient",
+      "hintHelped": "The hint naming the faulty line helped me (or would have, if I made no mistakes)",
+      "prefer": "Which would you use to prepare?"
+    },
+    "prefer": {
+      "answer": "Only the answer",
+      "steps": "The solution line by line",
+      "same": "No difference"
+    },
+    "finish": "Done",
+    "thanks": "Thank you!",
+    "handOver": "Save the file and give it to the organiser.",
+    "download": "Save the file",
+    "share": "Send with a messenger",
+    "show": "See what was recorded",
+    "reset": "Delete and start again"
+  },
+  "lesson": {
+    "open": "Lesson",
+    "why": "Where does it come from? See",
+    "step": "Step {{n}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "toCheck": "Check yourself",
+    "page": "textbook, p. {{page}}",
+    "left": "left",
+    "right": "right",
+    "slider": "Value of x"
   }
 }

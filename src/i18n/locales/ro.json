@@ -409,5 +409,57 @@
     "field": "Câmpul {{n}}",
     "done": "Introduse: {{n}} din {{max}}",
     "tab": "fila f(x)"
+  },
+  "trial": {
+    "title": "Probă: două moduri de introducere",
+    "intro": "Șase ecuații și patru întrebări, 15–20 de minute. Testăm aplicația, nu pe dumneavoastră: nu se dau note. Puteți rezolva pe hârtie și introduce aici. Vă puteți opri oricând.",
+    "privacy": "Se înregistrează doar codul participantului, răspunsurile, timpul și tipul dispozitivului. Numele nu este necesar. Nimic nu se trimite automat: la sfârșit transmiteți singuri fișierul.",
+    "warmup": "Mai întâi exersați introducerea formulelor (2–3 minute)",
+    "code": "Codul participantului",
+    "consent": "Acordul părinților (sau al meu, dacă am 18 ani) a fost transmis organizatorului.",
+    "start": "Începe",
+    "task": "Sarcina {{n}} din {{total}}",
+    "mode": {
+      "answer": "În această parte introduceți doar răspunsul final.",
+      "steps": "În această parte introduceți rezolvarea rând cu rând. Ultimul rând este răspunsul."
+    },
+    "solve": "Rezolvați ecuația.",
+    "unreadable": "Nu pot citi: verificați parantezele, locurile goale și semnele. Nu se consideră încercare.",
+    "wrong": "Încă nu este corect.",
+    "again": "Corectați și verificați din nou: a rămas o încercare.",
+    "next": "Mai departe",
+    "skip": "Omite",
+    "survey": "Patru întrebări",
+    "scale": "1 — deloc, 5 — da, pe deplin",
+    "q": {
+      "easeAnswer": "A fost comod să introduc doar răspunsul",
+      "easeSteps": "A fost comod să introduc rezolvarea rând cu rând",
+      "hintHelped": "Indicația despre rândul greșit m-a ajutat (sau m-ar fi ajutat, dacă nu am greșit)",
+      "prefer": "Ce ați folosi la pregătire?"
+    },
+    "prefer": {
+      "answer": "Doar răspunsul",
+      "steps": "Rezolvarea rând cu rând",
+      "same": "Nu contează"
+    },
+    "finish": "Gata",
+    "thanks": "Mulțumim!",
+    "handOver": "Salvați fișierul și transmiteți-l organizatorului.",
+    "download": "Salvează fișierul",
+    "share": "Trimite prin mesagerie",
+    "show": "Vezi ce s-a înregistrat",
+    "reset": "Șterge și începe din nou"
+  },
+  "lesson": {
+    "open": "Lecție",
+    "why": "De unde apare? Vezi",
+    "step": "Pasul {{n}} din {{total}}",
+    "next": "Mai departe",
+    "back": "Înapoi",
+    "toCheck": "Verifică-te",
+    "page": "manual, p. {{page}}",
+    "left": "stânga",
+    "right": "dreapta",
+    "slider": "Valoarea lui x"
   }
 }

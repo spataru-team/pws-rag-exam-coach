@@ -1,3 +1,4 @@
+import { hasLesson } from '@/data/lessons'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -107,6 +108,11 @@ export function MyPath() {
                       {isNext && <strong> — {t('path.next')}</strong>}
                     </span>
                     <span className="row">
+                    {hasLesson(topic.id) && (
+                      <button type="button" onClick={() => navigate(`/lesson?topic=${encodeURIComponent(topic.id)}`)} aria-label={`${t('lesson.open')}: ${localize(topic.title, lang)}`}>
+                        {t('lesson.open')}
+                      </button>
+                    )}
                     {checkable.has(topic.id) && (
                       <button
                         type="button"

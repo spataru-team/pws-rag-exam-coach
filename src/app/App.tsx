@@ -18,6 +18,8 @@ import {
   MyPath,
   Check,
   MathHelp,
+  Lesson,
+  Trial,
 } from '@/screens'
 
 const router = createBrowserRouter([
@@ -29,6 +31,8 @@ const router = createBrowserRouter([
       { path: 'path', element: <MyPath /> },
       { path: 'check', element: <Check /> },
       { path: 'math-help', element: <MathHelp /> },
+      { path: 'lesson', element: <Lesson /> },
+      { path: 'trial', element: <Trial /> },
       { path: 'diagnostic', element: <Diagnostic /> },
       { path: 'practice', element: <Practice /> },
       { path: 'exam', element: <Exam /> },

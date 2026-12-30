@@ -10,6 +10,8 @@ import { useAppStore } from '@/app/store'
 import { newId, nowIso } from '@/app/ids'
 import { localize } from '@/i18n/localize'
 import { speak } from '@/a11y/speech'
+import { plainText } from '@/a11y/plainText'
+import { TutorText } from '@/components/TutorText'
 import { FigureList } from '@/components/FigureView'
 import { topicsForStudent } from '@/learning/trajectory'
 
@@ -165,7 +167,7 @@ export function Practice() {
         <section className="card" style={{ marginBottom: '1rem' }}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <h2>{t('practice.feedback')}</h2>
-            <button type="button" onClick={() => speak(feedback.answer, ttsLang(lang))}>
+            <button type="button" onClick={() => speak(plainText(feedback.answer), ttsLang(lang))}>
               🔊 {t('practice.speak')}
             </button>
           </div>
@@ -184,7 +186,7 @@ export function Practice() {
             feedback.insufficient && <p className="warning">{t('practice.insufficient')}</p>
           )}
           {!feedback.embeddingUnavailable && !feedback.providerError && !feedback.corpusEmpty && (
-            <p style={{ whiteSpace: 'pre-wrap' }}>{feedback.answer}</p>
+            <TutorText text={feedback.answer} />
           )}
           {feedback.retrieved.length > 0 && (
             <details>

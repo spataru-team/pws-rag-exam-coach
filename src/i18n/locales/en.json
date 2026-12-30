@@ -389,7 +389,8 @@
     "notCounted": "not counted: an entry could not be read",
     "readFail": "Cannot read this yet: check brackets, empty boxes and signs.",
     "readLineFail": "Line {{step}}: cannot read this yet.",
-    "readRoots": "Roots read: {{n}}."
+    "readRoots": "Roots read: {{n}}.",
+    "figure": "Drawing for task {{n}}"
   },
   "mathHelp": {
     "link": "How to type formulas",

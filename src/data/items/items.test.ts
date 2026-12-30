@@ -65,7 +65,7 @@ const ARRAYS = ['options', 'left', 'right', 'items', 'blanks'] as const
 
 describe('English translations (demo modules)', () => {
   // The demo modules are translated in full: every item, including the map items.
-  const demo = itemBank.filter((i) => /^(h10m1-|m10m3-|m10m7-|m12m1-)/.test(i.id))
+  const demo = itemBank.filter((i) => /^(h10m1-|m10m3-|m10m4-|m10m7-|m12m1-)/.test(i.id))
   it('cover every item of the demo modules, and only real items', () => {
     expect(demo.length).toBeGreaterThan(90)
     for (const item of demo) expect(itemTranslation(item.id, 'en'), item.id).toBeDefined()

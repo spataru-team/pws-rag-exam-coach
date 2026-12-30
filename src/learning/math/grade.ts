@@ -38,6 +38,11 @@ function stripLead(s: string): string {
     .trim()
 }
 
+/** "55°", "8 см" → "55", "8": the unit is named in the task and never changes the number. */
+function stripUnit(s: string): string {
+  return s.replace(/(?<=[\d})])(?:\s|\\,|\\ )*(?:°|\^?\{?\\circ\}?|\\degree|см|cm|м|m)$/, '')
+}
+
 function keyNode(latex: string): MathNode {
   return parseMath(latex)
 }
@@ -125,7 +130,7 @@ export function gradeFinal(answer: MathAnswer, input: string): MathGrade {
     switch (answer.kind) {
       case 'number': {
         const key = keyNode(answer.value)
-        const st = tryParseMath(raw.replace(new RegExp(`^${UNKNOWN}\\s*=\\s*`), ''))
+        const st = tryParseMath(stripUnit(raw).replace(new RegExp(`^${UNKNOWN}\\s*=\\s*`), ''))
         if (st === undefined) return fail('unparsed')
         if (freeSymbols(st).size > 0) return fail('wrongAnswer')
         const v = evalSafe(st, {})

@@ -5,6 +5,7 @@ import { orderShuffle } from '@/learning/quickGrader'
 import { MapHotspot } from './MapHotspot'
 import { MathInput } from './math/MathInput'
 import { MathText } from './math/MathText'
+import { GeoFigureView } from './math/GeoFigure'
 import { MathReadStatus } from './math/MathReadStatus'
 
 interface Props {
@@ -53,6 +54,8 @@ export function QuickItemView({ item, index, response, onChange, result, readabl
       <legend style={{ fontWeight: 600 }}>
         {index + 1}. {isMath ? <MathText text={item.prompt} /> : item.prompt}
       </legend>
+
+      {item.figure && <GeoFigureView figure={item.figure} label={t('check.figure', { n: index + 1 })} />}
 
       {item.type === 'mcq' &&
         optionOrder.map((i) => ({ o: item.options[i]!, i })).map(({ o, i }) => (

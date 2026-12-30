@@ -7,6 +7,31 @@ import type { Difficulty } from './subject'
  */
 export type QuickItemType = 'mcq' | 'multi' | 'match' | 'order' | 'cloze' | 'short' | 'hotspot' | 'math' | 'mathSteps'
 
+/** A point in ordinary math coordinates (y grows upwards). */
+export type XY = [number, number]
+
+/**
+ * A plane-geometry drawing, described by coordinates and drawn by src/components/math/GeoFigure.tsx.
+ * It is drawn to scale: a test measures every labelled angle and length on the drawing, and measures
+ * the answer (`asks`) too, so a drawing cannot contradict its task or its key.
+ */
+export interface GeoFigure {
+  /** Single-letter points. */
+  points: Record<string, XY>
+  /** Points that only support the construction: no dot, no letter. */
+  hidden?: string[]
+  /** "AB", or "AB-" for a dashed segment. */
+  segments: string[]
+  circles?: { center: XY; r: number }[]
+  /** `at` = three letters, vertex in the middle. */
+  angles?: { at: string; label?: string; right?: boolean }[]
+  lengths?: { seg: string; label: string }[]
+  /** Groups of congruent segments, marked with one, two… ticks. */
+  equal?: string[][]
+  /** What the task asks for; marked "?" on the drawing. */
+  asks?: { angle: string } | { length: string } | { perimeter: string } | { area: string } | { radius: number }
+}
+
 interface QuickItemBase {
   id: string
   subjectId: SubjectId
@@ -21,6 +46,8 @@ interface QuickItemBase {
   source: { page: number; ref?: string }
   /** Shown after answering. */
   explanation?: string
+  /** Drawing to the task (geometry). The prompt alone must carry all the data. */
+  figure?: GeoFigure
 }
 
 /** One correct option. */

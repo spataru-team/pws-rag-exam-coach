@@ -389,7 +389,8 @@
     "notCounted": "nu s-a luat în calcul: un răspuns nu a putut fi citit",
     "readFail": "Încă nu pot citi: verificați parantezele, locurile goale și semnele.",
     "readLineFail": "Rândul {{step}}: încă nu pot citi.",
-    "readRoots": "Rădăcini citite: {{n}}."
+    "readRoots": "Rădăcini citite: {{n}}.",
+    "figure": "Desen pentru sarcina {{n}}"
   },
   "mathHelp": {
     "link": "Cum se introduc formulele",

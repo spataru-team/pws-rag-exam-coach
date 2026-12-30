@@ -19,6 +19,8 @@ from collections import Counter
 
 import pymupdf
 
+import ro_fonts
+
 SUP = str.maketrans('0123456789+-−=()n', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ⁿ')
 SUB = str.maketrans('0123456789+-−=()', '₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎')
 OPEN = {'⎛': '(', '⎜': '(', '⎝': '(', '⎡': '[', '⎢': '[', '⎣': '[', '⎧': '{', '⎨': '{', '⎩': '{'}
@@ -30,6 +32,7 @@ ICONS = re.compile(r'^(Wingdings|ZapfDingbats)')
 # letters that these two fonts draw as signs
 SIGNS = {'MTExtra': {'I': '∩', 'U': '∪', 'o': '∘', 'm': '∓', 'M': '⋮', 'K': '…', 'r': '\u20d7'},
          'HornWModificat': {'R': 'ℝ', 'N': 'ℕ', 'Z': 'ℤ', 'Q': 'ℚ', 'I': '𝕀'}}
+LANG = 'ru'  # --lang ro: Romanian letters are repaired instead of Cyrillic ones
 AXIS = 0.25  # height of the fraction bar above the baseline, in font sizes
 
 
@@ -97,7 +100,9 @@ def glyphs(page):
                     if ICONS.match(font):
                         icons += bool(ch.strip())
                         continue
-                    if 0xC0 <= ord(ch) <= 0xFF and ch != '×' and not TIMES.match(font):
+                    if LANG == 'ro':
+                        ch = ro_fonts.fix(ch, font)
+                    elif 0xC0 <= ord(ch) <= 0xFF and ch != '×' and not TIMES.match(font):
                         ch = bytes([ord(ch)]).decode('cp1251')
                     ch = SIGNS.get(font, {}).get(ch, ch)
                     if ch in OPEN or ch in CLOSE or ch == '⎪':
@@ -482,7 +487,10 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--pages', help='PDF page numbers from 1, comma separated')
     ap.add_argument('--show', action='store_true')
+    ap.add_argument('--lang', choices=['ru', 'ro'], default='ru')
     args = ap.parse_args()
+    global LANG
+    LANG = args.lang
     doc, stats, lost, pages = pymupdf.open(args.input), Counter(), Counter(), []
     wanted = [int(p) for p in args.pages.split(',')] if args.pages else range(1, len(doc) + 1)
     for n in wanted:

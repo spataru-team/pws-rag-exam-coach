@@ -22,6 +22,8 @@ export interface DownloadedPack {
   synthetic?: boolean
   /** Grades of the per-grade packs downloaded; absent = legacy all-grades pack. */
   grades?: number[]
+  /** Files of those packs with their versions: they tell the edition and whether it is up to date. */
+  files?: string[]
   downloadedAt: string
 }
 

@@ -79,7 +79,7 @@ export function Settings() {
         activeSubjects: profile!.activeSubjects.filter((s) => s !== subjectId),
       })
     } else {
-      await subjectDataManager.download(subjectId, profile!.grade)
+      await subjectDataManager.download(subjectId, profile!.grade, lang)
       await updateProfile({
         activeSubjects: Array.from(new Set([...profile!.activeSubjects, subjectId])),
       })
@@ -123,10 +123,7 @@ export function Settings() {
               })
               // Swap the downloaded textbook material to the new grade's packs.
               const sid = profile.currentSubjectId
-              if (await subjectDataManager.needsGradeUpdate(sid, grade)) {
-                await subjectDataManager.download(sid, grade)
-                await refreshPacks()
-              }
+              if (await subjectDataManager.updateIfNeeded(sid, grade, lang)) await refreshPacks()
             })()
           }}
           style={{ width: 'auto' }}

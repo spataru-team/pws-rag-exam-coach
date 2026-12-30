@@ -1,4 +1,4 @@
-import type { Chunk, SubjectId } from '@/types'
+import type { Chunk, InterfaceLanguage, SubjectId } from '@/types'
 
 /**
  * v2 (2026-08): added `embeddingDim` — the embedding space is no longer a fixed
@@ -40,6 +40,8 @@ export interface PackManifestEntry {
   grade: number
   /** File name next to the manifest, e.g. `history-10.pack.json`. */
   file: string
+  /** Short hash of the texts. It goes into the download address, so a corrected book replaces the cached one. */
+  version?: string
   chunkCount: number
   bytes: number
   embeddingModel: string
@@ -47,8 +49,18 @@ export interface PackManifestEntry {
   synthetic?: boolean
 }
 
+export interface LocalizedPackEntry extends PackManifestEntry {
+  language: InterfaceLanguage
+}
+
 export interface PackManifest {
   schemaVersion: number
   generatedAt: string
   packs: PackManifestEntry[]
+  /**
+   * The same books in another language (the Romanian editions of the mathematics and history
+   * textbooks), for students whose interface is in that language. A list of its own, so that an
+   * older app version, which takes every entry of `packs` for a grade, does not load both editions.
+   */
+  localized?: LocalizedPackEntry[]
 }

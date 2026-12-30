@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { InterfaceLanguage } from '@/types'
 import { useAppStore } from './store'
 import { SUPPORTED_LANGUAGES } from '@/i18n'
 import { SubjectSwitcher } from '@/components/SubjectSwitcher'
+import { subjectDataManager } from '@/packs'
 
 const NAV_ITEMS = [
   { to: '/', key: 'dashboard', end: true },
@@ -23,6 +25,16 @@ export function Layout() {
   const { t } = useTranslation()
   const profile = useAppStore((s) => s.profile)
   const updateProfile = useAppStore((s) => s.updateProfile)
+
+  // The tutor's textbook follows the interface language where both editions exist. Offline, or if
+  // the download fails, the edition already on the device stays in use.
+  const { currentSubjectId, grade, interfaceLanguage } = profile ?? {}
+  useEffect(() => {
+    if (!currentSubjectId) return
+    subjectDataManager.updateIfNeeded(currentSubjectId, grade, interfaceLanguage).catch((err: unknown) => {
+      console.warn(`Textbook pack for ${currentSubjectId} not updated; keeping the one on the device`, err)
+    })
+  }, [currentSubjectId, grade, interfaceLanguage])
 
   return (
     <div>

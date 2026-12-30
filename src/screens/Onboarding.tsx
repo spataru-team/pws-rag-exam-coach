@@ -90,7 +90,7 @@ export function Onboarding() {
       // tests work without it. A missing or unreachable pack must not trap the student here:
       // it can be downloaded later in Settings.
       try {
-        await subjectDataManager.download(subjectId, grade ?? undefined)
+        await subjectDataManager.download(subjectId, grade ?? undefined, language)
       } catch (err) {
         console.warn(`Textbook pack for ${subjectId} not downloaded; continuing without it`, err)
       }

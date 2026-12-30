@@ -45,7 +45,8 @@
  * --single-column turns off two-column detection for a book that has none: on math pages every
  * formula piece is its own text item, the detector took them for a second column and cut each
  * line in two (grade 10/12 math, 2026-12-14).
- * --items reads pages prepared by scripts/math_layout.py: math books keep fractions, powers and
+ * --items reads pages prepared by scripts/math_layout.py (or scripts/ro_fonts.py, for Romanian books with
+ * pre-Unicode fonts): math books keep fractions, powers and
  * roots (the PDF text alone has no fraction bars, and lone digits were dropped as page numbers).
  * --column-blocks reads a page by blocks of rows (see `columnBlocks`): for math books, where theory
  * runs across the page and exercises sit in two columns below it (2026-12-15; replaces
@@ -314,6 +315,9 @@ function stripRunningHeaders(pages: PageLines[]): PageLines[] {
 // real Romanian words (every real word alternates consonants/diacritics with
 // vowels) — this is decorative-font glyph noise, see file header.
 const GLYPH_NOISE_RE = /[ăâîșțĂÂÎȘȚ]{2,}/g
+// In Romanian text two or three such letters in a row are ordinary ("viață", "științe"): the rule above
+// turned every "-ță" word of the grade 10 Romanian book into a stump ("via"). Found 2026-12-31.
+const GLYPH_NOISE_RO_RE = /[ăâîșțĂÂÎȘȚ]{4,}/g
 // Bare page-number / stray-digit lines left over after header stripping.
 const PAGE_NUMBER_LINE_RE = /^\d{1,4}$/
 // Table-of-contents dot-leader entries ("...название темы . . . . . . 54").
@@ -351,10 +355,13 @@ function repairCp1251Latin1Confusion(line: string): string {
     .join('')
 }
 
-function cleanLine(line: string, lang: LearningLanguage): string | undefined {
+/** ş ţ (cedilla) → ș ț (comma below), the standard Romanian letters: books mix both. */
+const commaBelow = (s: string) => s.replace(/[şţŞŢ]/g, (c) => ({ ş: 'ș', ţ: 'ț', Ş: 'Ș', Ţ: 'Ț' })[c]!)
+
+export function cleanLine(line: string, lang: LearningLanguage): string | undefined {
   if (TOC_LINE_RE.test(line)) return undefined
-  const repaired = lang === 'ru' ? repairCp1251Latin1Confusion(line) : line
-  const cleaned = repaired.replace(GLYPH_NOISE_RE, ' ').replace(/\s+/g, ' ').trim()
+  const repaired = lang === 'ru' ? repairCp1251Latin1Confusion(line) : lang === 'ro' ? commaBelow(line) : line
+  const cleaned = repaired.replace(lang === 'ro' ? GLYPH_NOISE_RO_RE : GLYPH_NOISE_RE, ' ').replace(/\u00AD(?!\s*$)/g, '').replace(/\s+/g, ' ').trim()
   return cleaned || undefined
 }
 
@@ -415,6 +422,7 @@ const HEADING_RE = /^(§\s*\d+\.?|Глава\s+\d+\.?|Capitolul\s+\d+\.?|Тем�
  * elsewhere in the same book, the rest are mostly rare words). */
 export function appendLine(text: string, line: string, lang?: LearningLanguage): string {
   if (!text) return line
+  if (text.endsWith('\u00AD')) return text.slice(0, -1) + line // a soft hyphen at a line end always splits a word
   if (/^\p{Ll}/u.test(line)) {
     if (/\p{L}-$/u.test(text)) return text.slice(0, -1) + line
     if (lang !== 'en' && /\p{L} -$/u.test(text)) return text.slice(0, -2) + line
@@ -544,7 +552,7 @@ async function main(): Promise<void> {
         ? (topicForPage(spans, pageFrom) ?? `${args.topicPrefix}-${args.grade}-general`)
         : `${args.topicPrefix}-${topicSlug}`
       n++
-      const header = `[${args.subject} · класс ${args.grade}${section.heading ? ' · ' + section.heading : ''}]\n`
+      const header = `[${args.subject} · ${args.lang === 'ro' ? `clasa a ${args.grade}-a` : `класс ${args.grade}`}${section.heading ? ' · ' + section.heading : ''}]\n`
       drafts.push({
         id: `${args.subject}-${args.grade}-${args.lang}-${args.idTag ? args.idTag + '-' : ''}${String(n).padStart(3, '0')}`,
         subjectId: args.subject,

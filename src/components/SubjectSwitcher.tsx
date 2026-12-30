@@ -30,9 +30,8 @@ export function SubjectSwitcher() {
     setBusy(true)
     try {
       const status = await subjectDataManager.getStatus(id)
-      if (!status.downloaded || (await subjectDataManager.needsGradeUpdate(id, profile.grade))) {
-        await subjectDataManager.download(id, profile.grade)
-      }
+      if (status.downloaded) await subjectDataManager.updateIfNeeded(id, profile.grade, lang)
+      else await subjectDataManager.download(id, profile.grade, lang)
       await updateProfile({
         currentSubjectId: id,
         activeSubjects: Array.from(new Set([...profile.activeSubjects, id])),

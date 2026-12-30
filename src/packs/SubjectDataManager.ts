@@ -1,4 +1,4 @@
-import type { SubjectId } from '@/types'
+import type { InterfaceLanguage, SubjectId } from '@/types'
 import { contentRepo, packRepo, type DownloadedPack } from '@/storage'
 import { getSubject } from '@/data/subjectRegistry'
 import { bareModelName } from '@/rag/embeddings/types'
@@ -13,13 +13,24 @@ import {
 /**
  * Which per-grade packs a student needs: their own grade's pack(s); if the subject has none
  * for that grade (or no grade is known), all of the subject's packs — same fallback as
- * topicsForStudent, so a grade without its own material still gets something.
+ * topicsForStudent, so a grade without its own material still gets something. When the grade's
+ * textbook also exists in the student's interface language, that edition replaces the default one.
  */
-export function packsFor(manifest: PackManifest | undefined, subjectId: SubjectId, grade?: number): PackManifestEntry[] {
+export function packsFor(
+  manifest: PackManifest | undefined,
+  subjectId: SubjectId,
+  grade?: number,
+  lang?: InterfaceLanguage,
+): PackManifestEntry[] {
+  const localized = (manifest?.localized ?? []).filter((p) => p.subjectId === subjectId && p.grade === grade && p.language === lang)
+  if (localized.length > 0) return localized
   const all = (manifest?.packs ?? []).filter((p) => p.subjectId === subjectId)
   const own = grade === undefined ? [] : all.filter((p) => p.grade === grade)
   return own.length > 0 ? own : all
 }
+
+/** Address of a pack relative to the packs folder; it changes whenever the texts change. */
+const packRef = (p: PackManifestEntry) => (p.version ? `${p.file}?v=${p.version}` : p.file)
 
 export interface PackStatus {
   subjectId: SubjectId
@@ -98,15 +109,33 @@ export class SubjectDataManager {
     }
   }
 
-  /** True when the downloaded material doesn't match the student's grade (e.g. after the
-   * grade was changed in Settings) and a new download would fetch different packs. */
-  async needsGradeUpdate(subjectId: SubjectId, grade: number | undefined): Promise<boolean> {
+  /** True when a new download would fetch something else than what is on the device: the grade or
+   * the interface language has changed, or the texts of the book were corrected. */
+  async needsUpdate(subjectId: SubjectId, grade: number | undefined, lang?: InterfaceLanguage): Promise<boolean> {
     const record = (await packRepo.list()).find((p) => p.subjectId === subjectId)
     if (!record) return false
-    const wanted = packsFor(await this.manifest(), subjectId, grade).map((p) => p.grade)
+    const wanted = packsFor(await this.manifest(), subjectId, grade, lang).map(packRef)
     if (wanted.length === 0) return false
-    const have = record.grades ?? []
-    return wanted.length !== have.length || wanted.some((g) => !have.includes(g))
+    // Records made before `files` existed: the default packs of their grades, in an unknown version.
+    const have = record.files ?? (record.grades ?? []).map((g) => `${subjectId}-${g}.pack.json`)
+    return wanted.length !== have.length || wanted.some((f) => !have.includes(f))
+  }
+
+  private updates: Promise<unknown> = Promise.resolve()
+
+  /**
+   * Replaces an already downloaded subject's material when it no longer matches the grade or the
+   * language. One at a time, so quick changes of language cannot mix two editions. Resolves to
+   * true if something was downloaded.
+   */
+  updateIfNeeded(subjectId: SubjectId, grade: number | undefined, lang?: InterfaceLanguage): Promise<boolean> {
+    const run = this.updates.then(async () => {
+      if (!(await this.needsUpdate(subjectId, grade, lang))) return false
+      await this.download(subjectId, grade, lang)
+      return true
+    })
+    this.updates = run.catch(() => undefined)
+    return run
   }
 
   /**
@@ -114,11 +143,11 @@ export class SubjectDataManager {
    * pack(s) for `grade` when the build has a manifest, otherwise the legacy all-grades pack.
    * Replaces whatever was cached for the subject before (e.g. another grade's pack).
    */
-  async download(subjectId: SubjectId, grade?: number): Promise<DownloadedPack> {
-    const entries = packsFor(await this.manifest(), subjectId, grade)
+  async download(subjectId: SubjectId, grade?: number, lang?: InterfaceLanguage): Promise<DownloadedPack> {
+    const entries = packsFor(await this.manifest(), subjectId, grade, lang)
     const packs =
       entries.length > 0
-        ? await Promise.all(entries.map((e) => this.fetchPack(e.file, subjectId)))
+        ? await Promise.all(entries.map((e) => this.fetchPack(packRef(e), subjectId)))
         : [await this.fetchPack(`${subjectId}.pack.json`, subjectId)]
     const first = packs[0]!
     for (const p of packs) {
@@ -140,7 +169,7 @@ export class SubjectDataManager {
       embeddingDim: first.embeddingDim,
       chunkCount: chunks.length,
       ...(packs.some((p) => p.synthetic) ? { synthetic: true } : {}),
-      ...(entries.length > 0 ? { grades: entries.map((e) => e.grade) } : {}),
+      ...(entries.length > 0 ? { grades: entries.map((e) => e.grade), files: entries.map(packRef) } : {}),
       downloadedAt: new Date().toISOString(),
     }
     await packRepo.record(record)

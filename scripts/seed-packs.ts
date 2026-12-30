@@ -24,6 +24,10 @@
  * so re-seeding after an ingest only embeds what changed. CORPUS_DIR points at another
  * corpus/out (e.g. the private content repo).
  *
+ * Books in a second language: `corpus/out/ro/<subject>-<grade>-ro.chunks.json` (the Romanian editions of
+ * the mathematics and history textbooks) become `<subject>-<grade>.ro.pack.json`, listed under
+ * `localized` in `index.json`. They never get into the default or the all-grades packs.
+ *
  * `npm run seed` is production / public-fallback only: it embeds the
  * hand-authored `src/data/chunks/*.chunks.ts` drafts plus any locally-generated
  * `corpus/out/*.chunks.json`. It NEVER pulls in synthetic demo content — that is
@@ -48,6 +52,7 @@ import {
   PACK_MANIFEST_FILE,
   PACK_MAX_BYTES,
   PACK_SCHEMA_VERSION,
+  type LocalizedPackEntry,
   type PackManifest,
   type PackManifestEntry,
   type SubjectPack,
@@ -57,6 +62,9 @@ import type { Chunk } from '@/types'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT_DIR = process.env.PACKS_OUT_DIR ?? join(__dirname, '..', 'public', 'packs')
 const CORPUS_OUT_DIR = process.env.CORPUS_DIR ?? join(__dirname, '..', 'corpus', 'out')
+
+/** Languages of the second editions, each in its own folder of the corpus. */
+const LOCALIZED_LANGUAGES = ['ro'] as const
 
 /**
  * Generated chunk drafts (scripts/ingest-pdf.ts output) live alongside the
@@ -241,9 +249,15 @@ export interface SeedResult {
   synthetic: boolean
   /** Per-grade pack files written for this subject. */
   grades: PackManifestEntry[]
+  /** The same for the books in a second language. */
+  localized: LocalizedPackEntry[]
   /** False when the all-grades `<subject>.pack.json` was too big and was not written. */
   legacyWritten: boolean
 }
+
+/** Changes only when a text changes (or its topic), not with the build date. */
+const packVersion = (chunks: Chunk[]) =>
+  createHash('sha1').update(chunks.map((c) => `${c.id}|${c.topicId}|${c.text}`).join('\n')).digest('hex').slice(0, 10)
 
 /** Writes a pack, refusing anything over the Pages per-file limit. Returns its size in bytes. */
 async function writePack(file: string, pack: SubjectPack, enforceLimit: boolean): Promise<number | undefined> {
@@ -337,6 +351,7 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
         subjectId: subject.id,
         grade,
         file,
+        version: packVersion(gradeChunks),
         chunkCount: gradeChunks.length,
         bytes,
         embeddingModel: embedder.modelId,
@@ -345,10 +360,28 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
       })
       console.log(`[seed] wrote ${file} (${gradeChunks.length} chunks, ${(bytes / 2 ** 20).toFixed(1)} MiB)`)
     }
-    seeded.push({ subjectId: subject.id, chunkCount: chunks.length, synthetic, grades, legacyWritten: legacyBytes !== undefined })
+
+    const localized: LocalizedPackEntry[] = []
+    for (const language of LOCALIZED_LANGUAGES) {
+      const extra = await loadGeneratedChunks(subject.id, join(options.corpusDir ?? CORPUS_OUT_DIR, language))
+      assertUniqueChunkIds(subject.id, [...drafts, ...extra])
+      const embedded = (await embedAll(extra, embedder, 4, cache)).map((c) => ({ ...c, embedding: roundEmbedding(c.embedding) }))
+      for (const grade of [...new Set(embedded.map((c) => c.gradeLevel))].sort((a, b) => a - b)) {
+        const gradeChunks = embedded.filter((c) => c.gradeLevel === grade)
+        const file = `${subject.id}-${grade}.${language}.pack.json`
+        const bytes = (await writePack(join(outDir, file), makePack(gradeChunks), true))!
+        localized.push({ subjectId: subject.id, grade, language, file, version: packVersion(gradeChunks), chunkCount: gradeChunks.length, bytes, embeddingModel: embedder.modelId, embeddingDim: embedder.dim })
+        console.log(`[seed] wrote ${file} (${gradeChunks.length} chunks, ${(bytes / 2 ** 20).toFixed(1)} MiB)`)
+      }
+    }
+    seeded.push({ subjectId: subject.id, chunkCount: chunks.length, synthetic, grades, localized, legacyWritten: legacyBytes !== undefined })
   }
 
   const seededIds = new Set(seeded.map((s) => s.subjectId))
+  const localized = [
+    ...(previous?.localized ?? []).filter((p) => !seededIds.has(p.subjectId)),
+    ...seeded.flatMap((s) => s.localized),
+  ].sort((a, b) => a.subjectId.localeCompare(b.subjectId) || a.grade - b.grade)
   const manifest: PackManifest = {
     schemaVersion: PACK_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
@@ -356,6 +389,7 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
       ...(previous?.packs ?? []).filter((p) => !seededIds.has(p.subjectId)),
       ...seeded.flatMap((s) => s.grades),
     ].sort((a, b) => a.subjectId.localeCompare(b.subjectId) || a.grade - b.grade),
+    ...(localized.length > 0 ? { localized } : {}),
   }
   await writeFile(join(outDir, PACK_MANIFEST_FILE), JSON.stringify(manifest, null, 2) + '\n', 'utf8')
   console.log(`[seed] wrote ${PACK_MANIFEST_FILE} (${manifest.packs.length} per-grade packs)`)

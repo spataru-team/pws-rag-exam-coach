@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
-import { appendLine, columnBlocks, pageColumns, reconstructLines, splitColumns, pagesFromItems } from './ingest-pdf'
+import { cleanLine, appendLine, columnBlocks, pageColumns, reconstructLines, splitColumns, pagesFromItems } from './ingest-pdf'
 
 const item = (str: string, x: number, y: number, width = 200) =>
   ({ str, transform: [1, 0, 0, 1, x, y], width }) as unknown as TextItem
@@ -108,5 +108,17 @@ describe('--items (pages prepared by math_layout.py)', () => {
       'blocks',
     )
     expect(pages).toEqual([{ page: 2, lines: ['Объем конуса:', 'V=(1/3)πR²H (2)'] }])
+  })
+})
+
+describe('Romanian text', () => {
+  it('keeps two diacritics in a row, drops longer icon noise, and uses comma-below letters', () => {
+    expect(cleanLine('Modul de viață și fațada', 'ro')).toBe('Modul de viață și fațada')
+    expect(cleanLine('ăţșțȚĂț Rezolvaţi ecuaţia', 'ro')).toBe('Rezolvați ecuația')
+    expect(cleanLine('ăț Реши', 'ru')).toBe('Реши')
+  })
+  it('joins a word split by a soft hyphen', () => {
+    expect(appendLine('ansamblul repre\u00AD', 'zentativ', 'ro')).toBe('ansamblul reprezentativ')
+    expect(cleanLine('cu\u00ADnoscută', 'ro')).toBe('cunoscută')
   })
 })

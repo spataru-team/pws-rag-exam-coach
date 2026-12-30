@@ -56,6 +56,12 @@ export default defineConfig({
         // The default limit is 2 MiB. The main chunk carries the item bank and grows with it.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
+          // The list of packs must be fresh: it carries the versions of the books. Cached for offline use.
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('/packs/index.json'),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'pack-index', networkTimeoutSeconds: 5 },
+          },
           {
             urlPattern: ({ url }) => url.pathname.includes('/packs/'),
             handler: 'CacheFirst',

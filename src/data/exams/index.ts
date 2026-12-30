@@ -5,13 +5,14 @@ import { romanianEs26a, romanianEs26b, romanianSs26 } from './romanian-2026-othe
 import { mathSb26 } from './math-sb26'
 import { math9Sb26 } from './math9-sb26'
 import { romanian10SummativeA, romanian10SummativeB } from './romanian-10-summative'
+import { history12Sb26, history9Sb26 } from './history-2026'
 import { history10ModulePapers } from './history-10-modules'
 
 /** Read-only exam papers per subject. pr26 stays first/default for the existing /exam screen. */
 export const examPapersBySubject: Partial<Record<SubjectId, ExamPaper[]>> = {
   romanian: [romanianPr26, romanianSb26, romanianSs26, romanianEs26a, romanianEs26b, romanian10SummativeA, romanian10SummativeB],
   math: [mathSb26, math9Sb26],
-  history: history10ModulePapers,
+  history: [...history10ModulePapers, history9Sb26, history12Sb26],
 }
 
 /**

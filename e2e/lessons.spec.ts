@@ -53,3 +53,11 @@ test('a grade 9 student chooses one of the official papers', async ({ page }) =>
   await page.getByRole('button', { name: 'Start mock exam' }).click()
   await expect(page.getByText('Aceste exemple sunt utile')).toBeVisible()
 })
+
+test('the 2026 history baccalaureate shows each set of sources once, above its tasks', async ({ page }) => {
+  await onboard(page, { grade: 12, profile: 'umanist', subject: 'History' })
+  await page.goto('/exam')
+  await page.getByRole('button', { name: 'Start mock exam' }).click()
+  await expect(page.locator('section.card textarea')).toHaveCount(14)
+  await expect(page.locator('details > p')).toHaveCount(4)
+})

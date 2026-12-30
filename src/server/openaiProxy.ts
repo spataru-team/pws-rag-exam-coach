@@ -21,6 +21,8 @@ const RERANK_MODEL = '@cf/baai/bge-reranker-base'
 const TUTOR_MODEL = 'gpt-6-luna'
 const GRADING_MODEL = 'gpt-5.4-mini'
 const MAX_OUTPUT_TOKENS = 512
+// An essay is graded by up to nine criteria with a comment each; a cut-off reply is not valid JSON.
+const MAX_GRADING_TOKENS = 900
 // Models that think by default ('medium'). Thinking is billed as output and would eat the token
 // cap before any visible text, so it is off; these models get no sampling parameters either.
 const REASONING_BY_DEFAULT = new Set(['gpt-6-luna'])
@@ -140,14 +142,15 @@ export async function handleOpenAiProxy(
     body.n = 1
     // GPT-5.x chat models use `max_completion_tokens` and REJECT `max_tokens`.
     // Accept either field from the client, clamp it, and emit only the new one.
+    const cap = body.response_format ? MAX_GRADING_TOKENS : MAX_OUTPUT_TOKENS
     const requestedMax =
       typeof body.max_completion_tokens === 'number'
         ? body.max_completion_tokens
         : typeof body.max_tokens === 'number'
           ? body.max_tokens
-          : MAX_OUTPUT_TOKENS
+          : cap
     delete body.max_tokens
-    body.max_completion_tokens = Math.min(requestedMax, MAX_OUTPUT_TOKENS)
+    body.max_completion_tokens = Math.min(requestedMax, cap)
     delete body.reasoning_effort
     if (REASONING_BY_DEFAULT.has(body.model as string)) {
       body.reasoning_effort = 'none'

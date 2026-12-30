@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { BaremResult, ExamAttempt, ExamFeedback } from '@/types'
@@ -16,6 +16,17 @@ type Phase = 'intro' | 'inprogress' | 'grading' | 'results'
 
 /** Anti-cheat: auto-submit the exam after this many tab-leaves. */
 const AUTO_SUBMIT_AFTER = 5
+
+/** A reading passage or a set of sources. Anti-cheat: it cannot be copied out of the exam. */
+function SourceText({ text, lang = 'ro', open = false }: { text: string; lang?: string; open?: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <details open={open}>
+      <summary>{t('exam.readingText')}</summary>
+      <p style={{ whiteSpace: 'pre-wrap' }} lang={lang} onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()}>{text}</p>
+    </details>
+  )
+}
 
 export function Exam() {
   const { t } = useTranslation()
@@ -186,18 +197,7 @@ export function Exam() {
         <section className="card">
           <p>{t(paper.source === 'model' ? 'exam.introModel' : 'exam.intro', { points: paper.totalPoints, minutes: paper.timeLimitMin })}</p>
           {paper.sourceText && (
-            <details>
-              <summary>{t('exam.readingText')}</summary>
-              <p
-              style={{ whiteSpace: 'pre-wrap' }}
-              lang={paper.lang ?? 'ro'}
-              // Anti-cheat: block copying the reading text out of the exam.
-              onCopy={(e) => e.preventDefault()}
-              onCut={(e) => e.preventDefault()}
-            >
-              {paper.sourceText}
-            </p>
-            </details>
+            <SourceText text={paper.sourceText} lang={paper.lang} />
           )}
           <FigureList assets={paper.sourceAssets} lang={lang} />
           {choices.length > 1 && choices.includes(paper) && (
@@ -222,22 +222,13 @@ export function Exam() {
             <p className="warning" role="alert">⚠️ {t('exam.tabWarning', { count: tabLeaves, max: AUTO_SUBMIT_AFTER })}</p>
           )}
           {paper.sourceText && (
-            <details open>
-              <summary>{t('exam.readingText')}</summary>
-              <p
-              style={{ whiteSpace: 'pre-wrap' }}
-              lang={paper.lang ?? 'ro'}
-              // Anti-cheat: block copying the reading text out of the exam.
-              onCopy={(e) => e.preventDefault()}
-              onCut={(e) => e.preventDefault()}
-            >
-              {paper.sourceText}
-            </p>
-            </details>
+            <SourceText text={paper.sourceText} lang={paper.lang} open />
           )}
           <FigureList assets={paper.sourceAssets} lang={lang} />
-          {paper.items.map((item) => (
-            <section key={item.id} className="card" style={{ marginBottom: '1rem' }}>
+          {paper.items.map((item, i) => (
+            <Fragment key={item.id}>
+            {item.sourceText && item.sourceText !== paper.items[i - 1]?.sourceText && <SourceText text={item.sourceText} lang={paper.lang} open />}
+            <section className="card" style={{ marginBottom: '1rem' }}>
               <p><strong>{item.order}.</strong> {paper.subjectId === 'math' ? <MathText text={item.prompt} /> : item.prompt} <span className="muted">({item.maxPoints} p.)</span></p>
               <FigureList assets={item.assets} lang={lang} />
               <label htmlFor={`ans-${item.id}`} className="visually-hidden">{t('exam.yourAnswer')} {item.order}</label>
@@ -254,6 +245,7 @@ export function Exam() {
                 title={t('exam.noPaste')}
               />
             </section>
+            </Fragment>
           ))}
           <button type="button" className="primary" onClick={() => void submit()} disabled={submitting}>
             {t('exam.submit')}

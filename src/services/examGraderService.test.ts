@@ -11,7 +11,7 @@ vi.mock('@/llm', async (importOriginal) => {
   }
 })
 
-const { gradeItem } = await import('./examGraderService')
+const { gradeAttempt, gradeItem } = await import('./examGraderService')
 
 function chatResponse(content: string): ChatResponse {
   return { content, usage: { tokensIn: 1, tokensOut: 1 }, latencyMs: 1, provider: 'mock', model: 'mock' }
@@ -59,6 +59,16 @@ describe('gradeItem', () => {
     })
     expect(r.mode).toBe('self')
     expect(r.max).toBe(2)
+  })
+
+  it("shows the grader the item's own sources, or else the paper's reading text", async () => {
+    const paper = { id: 'p', subjectId: 'romanian' as const, year: 2026, grade: 9, title: 'P', timeLimitMin: 1, totalPoints: 4, sourceText: 'PAPER TEXT',
+      items: [{ ...openItem, id: 'a' }, { ...openItem, id: 'b', sourceText: 'OWN SOURCE' }] }
+    await gradeAttempt(paper, { a: 'x', b: 'y' }, { supportLanguage: 'ru' })
+    const sent = chatMock.mock.calls.map(([r]) => r.messages[1]!.content)
+    expect(sent[0]).toContain('PAPER TEXT')
+    expect(sent[1]).toContain('OWN SOURCE')
+    expect(sent[1]).not.toContain('PAPER TEXT')
   })
 
   describe('hybrid items (some subCriteria deterministic, some LLM-graded)', () => {

@@ -9,6 +9,8 @@ export interface BaremGradeInput {
   studentAnswer: string
   supportLanguage: InterfaceLanguage
   retrieved?: ScoredChunk[]
+  /** The text the student was reading: without it "uses the source" cannot be judged. */
+  sourceText?: string
   /**
    * Restricts the barem section of the prompt to just these criteria —
    * `gradeItem` (examGraderService.ts) passes only the LLM-graded subset of
@@ -57,6 +59,7 @@ export function buildBaremGradePrompt(input: BaremGradeInput): ChatMessage[] {
     .filter(Boolean)
 
   const user = [
+    input.sourceText ? `TEXTUL-SURSĂ (elevul îl are în față):\n${input.sourceText}` : '',
     `SARCINA:\n${item.prompt}`,
     figures.length > 0 ? `FIGURĂ (descriere, elevul o vede desenată):\n${figures.join('\n')}` : '',
     `BAREM (criterii și maxim):\n${slots}`,

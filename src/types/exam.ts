@@ -37,6 +37,9 @@ export interface ExamItem {
   /** Task prompt as printed in the test. */
   prompt: string
   maxPoints: number
+  /** The sources this task works with, when a paper has several sets of them: shown above the first
+   * task of the set and given to the grader. A passage shared by the whole paper is `ExamPaper.sourceText`. */
+  sourceText?: string
   /** Scoring rule text from the official barem ("Specificări"). */
   baremRule: string
   /** Reference/accepted answers ("Răspuns corect/posibil"); also LLM guidance. */

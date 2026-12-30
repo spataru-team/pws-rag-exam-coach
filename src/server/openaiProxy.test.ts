@@ -55,6 +55,7 @@ describe('handleOpenAiProxy', () => {
     expect(grading.model).toBe('gpt-5.4-mini')
     expect('reasoning_effort' in grading).toBe(false)
     expect(grading.temperature).toBe(0.2)
+    expect([tutor.max_completion_tokens, grading.max_completion_tokens]).toEqual([512, 900])
   })
 
   it('rejects a foreign Origin without calling upstream', async () => {

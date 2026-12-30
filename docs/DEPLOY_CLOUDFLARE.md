@@ -12,7 +12,7 @@ What the proxy enforces:
   (1024-dim); any client-supplied `dimensions` is stripped (bge-m3 doesn't
   support OpenAI's truncation param).
 - `/api/v1/chat/completions` → OpenAI, model chosen by the server: `gpt-6-luna` for the tutor, `gpt-5.4-mini` for exam grading
-  (whatever the client asks for), output tokens clamped to 512, `n:1`, `stream` stripped.
+  (whatever the client asks for), output tokens clamped to 512 (900 for grading), `n:1`, `stream` stripped.
 - Same-origin guard (rejects mismatched `Origin`).
 - Each branch checks only its own secrets, so embeddings work even before the
   OpenAI key is set (and vice versa).

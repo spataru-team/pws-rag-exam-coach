@@ -33,6 +33,8 @@ export interface GradeDeps {
    * fills this from `paper.subjectId`, so it's only ever unset when `gradeItem`
    * is called directly without a paper. */
   subjectId?: SubjectId
+  /** The paper's reading passage, for items without sources of their own; `gradeAttempt` fills it. */
+  sourceText?: string
 }
 
 /** Zeroed self-assessment result (blank answer or LLM unavailable/invalid). */
@@ -120,6 +122,7 @@ export async function gradeItem(
       studentAnswer: answer,
       supportLanguage: deps.supportLanguage,
       retrieved,
+      sourceText: item.sourceText ?? deps.sourceText,
       criteria: isHybrid ? llmCriteria.map((c) => ({ id: c.id, maxPoints: c.maxPoints, rule: c.rule })) : undefined,
     })
     const adapter = createAdapter(config)
@@ -171,7 +174,7 @@ export async function gradeAttempt(
   answersByItemId: Record<string, string>,
   deps: GradeDeps,
 ): Promise<AttemptGrade> {
-  const itemDeps: GradeDeps = { ...deps, subjectId: deps.subjectId ?? paper.subjectId }
+  const itemDeps: GradeDeps = { ...deps, subjectId: deps.subjectId ?? paper.subjectId, sourceText: paper.sourceText }
   const results: BaremResult[] = []
   for (const item of paper.items) {
     results.push(await gradeItem(item, answersByItemId[item.id] ?? '', itemDeps))

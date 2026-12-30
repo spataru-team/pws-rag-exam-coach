@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
-import { appendLine, columnBlocks, pageColumns, reconstructLines, splitColumns } from './ingest-pdf'
+import { appendLine, columnBlocks, pageColumns, reconstructLines, splitColumns, pagesFromItems } from './ingest-pdf'
 
 const item = (str: string, x: number, y: number, width = 200) =>
   ({ str, transform: [1, 0, 0, 1, x, y], width }) as unknown as TextItem
@@ -93,5 +93,20 @@ describe('hyphenation', () => {
 
   it('keeps a spaced hyphen in English, where it is a dash ("they have - arena")', () => {
     expect(appendLine('the job they have -', 'arena', 'en')).toBe('the job they have -\narena')
+  })
+})
+
+describe('--items (pages prepared by math_layout.py)', () => {
+  it('keeps whole formulas in their line, top of the page first', () => {
+    const item = (str: string, x: number, y: number) => ({ str, x, y, w: 40, size: 11 })
+    const pages = pagesFromItems(
+      [
+        { page: 1, width: 580, height: 765, items: [item('cover', 100, 50)] },
+        { page: 2, width: 580, height: 765, items: [item('V=(1/3)πR²H', 200, 120), item('Объем конуса:', 100, 100), item('(2)', 500, 120)] },
+      ],
+      1,
+      'blocks',
+    )
+    expect(pages).toEqual([{ page: 2, lines: ['Объем конуса:', 'V=(1/3)πR²H (2)'] }])
   })
 })

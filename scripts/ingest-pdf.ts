@@ -45,6 +45,8 @@
  * --single-column turns off two-column detection for a book that has none: on math pages every
  * formula piece is its own text item, the detector took them for a second column and cut each
  * line in two (grade 10/12 math, 2026-12-14).
+ * --items reads pages prepared by scripts/math_layout.py: math books keep fractions, powers and
+ * roots (the PDF text alone has no fraction bars, and lone digits were dropped as page numbers).
  * --column-blocks reads a page by blocks of rows (see `columnBlocks`): for math books, where theory
  * runs across the page and exercises sit in two columns below it (2026-12-15; replaces
  * --single-column for them). Also used for the history 10–12 and Romanian 10 books: by the
@@ -78,6 +80,8 @@ interface Args {
   bookId?: string
   /** Inserted into chunk ids (`<subject>-<grade>-<lang>-<tag>-NNN`) when a second book of the same subject and grade shares the corpus, e.g. `a2`. */
   idTag?: string
+  /** Page items prepared by scripts/math_layout.py (formulas already assembled) instead of the PDF's own text. */
+  items?: string
   /** How a page is cut into columns: see `pageColumns` and --single-column / --column-blocks. */
   layout: ColumnLayout
 }
@@ -116,6 +120,7 @@ function parseArgs(): Args {
     ...(get('--last-page') ? { lastPage: Number(get('--last-page')) } : {}),
     ...(get('--book-id') ? { bookId: get('--book-id') } : {}),
     ...(get('--id-tag') ? { idTag: get('--id-tag') } : {}),
+    ...(get('--items') ? { items: get('--items') } : {}),
     layout: a.includes('--column-blocks') ? 'blocks' : a.includes('--single-column') ? 'single' : 'halves',
   }
 }
@@ -265,6 +270,30 @@ async function extractPages(path: string, skipPages: number, layout: ColumnLayou
     pages.push({ page: p, lines })
   }
   return pages
+}
+
+interface PreparedPage {
+  page: number
+  width: number
+  height: number
+  items: { str: string; x: number; y: number; w: number; size: number }[]
+}
+
+/** Pages from math_layout.py: each item is a piece of a line with whole formulas in it. */
+export function pagesFromItems(pages: PreparedPage[], skipPages: number, layout: ColumnLayout): PageLines[] {
+  return pages
+    .filter((p) => p.page > skipPages)
+    .map((p) => {
+      const items = p.items.map(
+        (i) => ({ str: i.str, width: i.w, height: i.size, transform: [i.size, 0, 0, i.size, i.x, p.height - i.y] }) as unknown as TextItem,
+      )
+      return {
+        page: p.page,
+        lines: pageColumns(items, p.width, layout)
+          .flatMap((column) => reconstructLines(column))
+          .filter(Boolean),
+      }
+    })
 }
 
 /** Strips lines that repeat verbatim across many pages (running headers/footers). */
@@ -479,7 +508,9 @@ function slugify(s: string): string {
 async function main(): Promise<void> {
   const args = parseArgs()
   console.log(`[ingest-pdf] reading ${args.input}`)
-  const rawPages = await extractPages(args.input, args.skipPages, args.layout)
+  const rawPages = args.items
+    ? pagesFromItems((JSON.parse(await readFile(args.items, 'utf8')) as { pages: PreparedPage[] }).pages, args.skipPages, args.layout)
+    : await extractPages(args.input, args.skipPages, args.layout)
   console.log(`[ingest-pdf] extracted ${rawPages.length} pages`)
 
   const pages = stripRunningHeaders(rawPages)

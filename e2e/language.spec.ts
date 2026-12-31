@@ -29,3 +29,13 @@ test('the Romanian interface shows grade 9 mathematics exercises in Romanian', a
     await expect(page.getByRole('main')).not.toContainText(/[а-яё]{3,}/i)
   }
 })
+
+test('the Romanian interface shows history exercises and map names in Romanian', async ({ page }) => {
+  await onboard(page, { lang: 'ro', grade: 10, profile: 'umanist', subject: 'Istorie' })
+  const main = page.getByRole('main')
+  for (const topic of ['hist10-m1-t1', 'hist10-m4-t2', 'hist11-m2-t3', 'hist12-m8-t4']) {
+    await page.goto(`/check?topic=${topic}`)
+    await expect(main.getByRole('radio').or(main.getByRole('checkbox')).or(main.getByRole('textbox')).or(main.getByRole('combobox')).first()).toBeVisible()
+    await expect(main).not.toContainText(/[а-яё]{3,}/i)
+  }
+})

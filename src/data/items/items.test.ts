@@ -111,8 +111,8 @@ describe('Romanian translations (history 10–12)', () => {
   const WORDED_DIFFERENTLY = new Set(['h10m1-t6-6', 'h10m2-t3-4', 'h10m2-t14-1', 'h10m2-t14-4', 'h10m7-t2-3', 'h10m7-t9-3', 'h11m2-t1-3', 'h11m3-t1-5', 'h11m5-t7-2', 'h12m3-t1-2'])
   const numbers = (value: unknown) => (JSON.stringify(value ?? '').match(/\d+/g) ?? []).sort()
 
-  it('cover every item of history and of mathematics 9, and only real items', () => {
-    const expected = itemBank.filter((i) => i.subjectId === 'history' || i.topicId.startsWith('math9-'))
+  it('cover every item of history and of mathematics, and only real items', () => {
+    const expected = itemBank.filter((i) => i.subjectId === 'history' || i.subjectId === 'math')
     expect(translatedItemIds('ro').sort()).toEqual(expected.map((i) => i.id).sort())
   })
   it('keep the structure, the numbers and a working key, with no Russian left', () => {
@@ -139,8 +139,8 @@ describe('Romanian translations (history 10–12)', () => {
   })
 })
 
-describe('Romanian translations (mathematics 9)', () => {
-  const items = itemBank.filter((i) => i.topicId.startsWith('math9-'))
+describe('Romanian translations (mathematics)', () => {
+  const items = itemBank.filter((i) => i.subjectId === 'math')
   it('keep the structure, the formulas in their order, the units and a working key, with no Russian left', () => {
     const inOrder = (text: string) => text.match(/\$[^$]+\$/g) ?? []
     for (const item of items) {

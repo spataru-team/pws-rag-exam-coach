@@ -30,6 +30,15 @@ test('the Romanian interface shows grade 9 mathematics exercises in Romanian', a
   }
 })
 
+test('the Romanian interface shows mathematics exercises of grades 10–12 in Romanian', async ({ page }) => {
+  await onboard(page, { lang: 'ro', grade: 12, profile: 'real', subject: 'Matematică' })
+  for (const topic of ['math10-m4-t2', 'math10-m7-t3', 'math11-m4-t2', 'math12-m1-t1']) {
+    await page.goto(`/check?topic=${topic}`)
+    await expect(page.getByRole('main')).toContainText(/Aflați|Rezolvați/)
+    await expect(page.getByRole('main')).not.toContainText(/[а-яё]{3,}/i)
+  }
+})
+
 test('the Romanian interface shows history exercises and map names in Romanian', async ({ page }) => {
   await onboard(page, { lang: 'ro', grade: 10, profile: 'umanist', subject: 'Istorie' })
   const main = page.getByRole('main')

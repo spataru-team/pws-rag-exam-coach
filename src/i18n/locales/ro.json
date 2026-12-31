@@ -335,6 +335,7 @@
     "topicTitle": "Verificarea temei: {{title}}",
     "moduleTitle": "Evaluarea unității: {{title}}",
     "intro": "{{count}} itemi, verificare imediată. Circa 5 minute pe temă.",
+    "newNumbers": "Itemi cu numere noi: {{n}} din {{count}}. Răspunsurile vechi nu se mai potrivesc.",
     "submit": "Verifică",
     "correct": "corect",
     "partial": "parțial",

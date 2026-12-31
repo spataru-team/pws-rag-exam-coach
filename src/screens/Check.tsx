@@ -6,6 +6,8 @@ import { useAppStore } from '@/app/store'
 import { getSubject } from '@/data/subjectRegistry'
 import { itemsForSubject, localizeItem } from '@/data/items'
 import { buildModuleCheck, buildTopicCheck, scoresByTopic } from '@/learning/check'
+import { markSeen, seenItems } from '@/learning/seenItems'
+import { hasVariant, withNewNumbers } from '@/learning/variants'
 import { gradeQuickItem } from '@/learning/quickGrader'
 import { loadMathParser } from '@/learning/math/parse'
 import { isUnreadable } from '@/learning/math/read'
@@ -17,18 +19,27 @@ import { newId, nowIso } from '@/app/ids'
 
 /**
  * Draws the items for a topic or module check from the subject's bank (random each call), in the
- * interface language where a translation exists (otherwise in the textbook's language).
+ * interface language where a translation exists (otherwise in the textbook's language). Items the
+ * learner has not answered yet come first; mathematics items seen before get new numbers.
  */
-function pickItems(subject: Subject | undefined, topicId: string | null, moduleId: string | null, lang: InterfaceLanguage): QuickItem[] {
-  if (!subject) return []
+function pickItems(subject: Subject | undefined, topicId: string | null, moduleId: string | null, lang: InterfaceLanguage, profileId: string): Drawn {
+  if (!subject) return { items: [], renewed: 0 }
+  const seen = seenItems(profileId)
   const bank = itemsForSubject(subject.id)
   let picked: QuickItem[] = []
   if (moduleId) {
     const ids = subject.topicTree.filter((tp) => tp.moduleId === moduleId).map((tp) => tp.id)
-    picked = buildModuleCheck(bank, ids)
-  } else if (topicId) picked = buildTopicCheck(bank, topicId)
-  return picked.map((it) => localizeItem(it, lang))
+    picked = buildModuleCheck(bank, ids, { seen })
+  } else if (topicId) picked = buildTopicCheck(bank, topicId, { seen })
+  const again = (it: QuickItem) => seen.has(it.id) && hasVariant(it.id)
+  return {
+    items: picked.map((it) => (again(it) ? withNewNumbers(localizeItem(it, lang)) : localizeItem(it, lang))),
+    renewed: picked.filter(again).length,
+  }
 }
+
+/** `renewed` — how many of the items carry new numbers. */
+interface Drawn { items: QuickItem[]; renewed: number }
 
 interface Outcome {
   results: QuickResult[]
@@ -55,7 +66,10 @@ export function Check() {
   const mod = moduleId ? subject?.modules?.find((m) => m.id === moduleId) : undefined
   const topic = topicId ? subject?.topicTree.find((tp) => tp.id === topicId) : undefined
 
-  const [items, setItems] = useState<QuickItem[]>(() => pickItems(subject, topicId, moduleId, lang))
+  const profileId = profile?.localId ?? ''
+  const [{ items, renewed }, setDrawn] = useState<Drawn>(() => pickItems(subject, topicId, moduleId, lang, profileId))
+  // A repeat starts with empty fields even when an item comes back under the same id.
+  const [round, setRound] = useState(0)
   const [responses, setResponses] = useState<Record<string, QuickResponse>>({})
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [saving, setSaving] = useState(false)
@@ -123,13 +137,16 @@ export function Check() {
       const mastery = await recordLearningEvent(event)
       if (tp) topics.push({ topic: tp, score, mastered: mastery.masteryScore >= WEAK_THRESHOLD, counted: true })
     }
+    markSeen(profileId, items.map((it) => it.id))
     setOutcome({ results, timeSpentSec, topics })
     setSaving(false)
     window.scrollTo?.({ top: 0 })
   }
 
   function retry() {
-    setItems(pickItems(subject, topicId, moduleId, lang))
+    setDrawn(pickItems(subject, topicId, moduleId, lang, profileId))
+    setRound((r) => r + 1)
+    window.scrollTo?.({ top: 0 })
     setResponses({})
     setUnreadable([])
     setOutcome(null)
@@ -153,6 +170,7 @@ export function Check() {
     <div>
       <h1>{title}</h1>
       {!outcome && <p className="muted">{t('check.intro', { count: items.length })}</p>}
+      {!outcome && renewed > 0 && <p className="muted">{t('check.newNumbers', { n: renewed, count: items.length })}</p>}
       {!outcome && hasMath && <p><Link to="/math-help" target="_blank">{t('mathHelp.link')}</Link></p>}
 
       {outcome && (
@@ -179,7 +197,7 @@ export function Check() {
 
       {items.map((it, i) => (
         <QuickItemView
-          key={it.id}
+          key={`${round}:${it.id}`}
           item={it}
           index={i}
           response={responses[it.id]}

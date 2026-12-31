@@ -30,6 +30,18 @@ describe('buildTopicCheck', () => {
   })
 })
 
+describe('items seen before', () => {
+  it('come only when the unseen ones run out', () => {
+    const seen = new Set(['a1', 'a2', 'a3'])
+    for (let i = 0; i < 20; i++) {
+      const ids = buildTopicCheck(bank, 'A', { seen }).map((x) => x.id)
+      expect(ids).toHaveLength(5)
+      expect(ids).toEqual(expect.arrayContaining(['a4', 'a5', 'a6']))
+      expect(buildModuleCheck(bank, ['B'], { seen: new Set(['b1']) }).map((x) => x.id).sort()).toEqual(['b2', 'b3'])
+    }
+  })
+})
+
 describe('buildModuleCheck', () => {
   it('takes up to 2 items per topic, capped at 15, topics in module order', () => {
     const check = buildModuleCheck(bank, ['A', 'B', 'C'], { rng: fixed })

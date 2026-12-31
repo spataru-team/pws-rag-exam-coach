@@ -3,9 +3,11 @@ export type { DownloadedPack, SettingRecord } from './db'
 export * from './repositories'
 
 import { db } from './db'
+import { clearSeenItems } from '@/learning/seenItems'
 
 /** Wipes all local learner data (used by Settings → data reset). */
 export async function resetAllData(): Promise<void> {
+  clearSeenItems()
   await Promise.all([
     db.profiles.clear(),
     db.chunks.clear(),

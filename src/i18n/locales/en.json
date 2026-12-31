@@ -335,6 +335,7 @@
     "topicTitle": "Topic check: {{title}}",
     "moduleTitle": "Module check: {{title}}",
     "intro": "{{count}} items, marked instantly. About 5 minutes per topic.",
+    "newNumbers": "Items with new numbers: {{n}} of {{count}}. The old answers will not fit.",
     "submit": "Check",
     "correct": "correct",
     "partial": "partly correct",

@@ -25,6 +25,7 @@ const renderAt = (url: string) => render(<MemoryRouter initialEntries={[url]}><C
 describe('Check screen', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('ru')
+    localStorage.clear()
     recordLearningEvent.mockClear()
     useAppStore.setState({ profile })
   })
@@ -58,6 +59,26 @@ describe('Check screen', () => {
     expect(topics.size).toBe(recordLearningEvent.mock.calls.length)
     expect(recordLearningEvent.mock.calls.every((c) => c[0].exerciseType === 'module-check')).toBe(true)
     expect(await screen.findByText(t('check.moduleNotYet'))).toBeInTheDocument()
+  })
+
+  it('a repeated mathematics check brings new numbers, also after leaving the screen', async () => {
+    useAppStore.setState({ profile: { ...profile, currentSubjectId: 'math', curriculumProfile: 'real' } })
+    const topicId = 'math9-m4-t1'
+    const printed = new Set(itemsForSubject('math').filter((i) => i.topicId === topicId).map((i) => i.id))
+    const notice = () => screen.queryByText(t('check.newNumbers', { n: 4, count: 5 }))
+    const texts = () => screen.getAllByRole('group').map((g) => g.querySelector('legend')!.textContent!.replace(/^\d+\. /, '')).sort()
+    const first = renderAt(`/check?topic=${topicId}`)
+    expect(screen.getAllByRole('group')).toHaveLength(printed.size)
+    expect(notice()).toBeNull()
+    const before = texts()
+    fireEvent.click(screen.getByRole('button', { name: t('check.submit') }))
+    fireEvent.click(await screen.findByRole('button', { name: t('check.retry') }))
+    expect(notice()).toBeInTheDocument()
+    // Only the multiple-choice item, which has no rule, is the same.
+    expect(texts().filter((x) => before.includes(x))).toHaveLength(1)
+    first.unmount()
+    renderAt(`/check?topic=${topicId}`)
+    expect(notice()).toBeInTheDocument()
   })
 
   it('a topic without items says so', () => {

@@ -8,6 +8,8 @@ export const MODULE_CHECK_MAX = 15
 interface Opts {
   /** Injectable randomness (tests); defaults to Math.random. */
   rng?: () => number
+  /** Items answered in earlier checks: taken only when the unseen ones run out. */
+  seen?: ReadonlySet<string>
 }
 
 function shuffled<T>(xs: T[], rng: () => number): T[] {
@@ -19,23 +21,23 @@ function shuffled<T>(xs: T[], rng: () => number): T[] {
   return a
 }
 
-/** A random sample of approved items of one topic, then ordered easiest first. */
-function sample(bank: QuickItem[], topicId: string, n: number, rng: () => number): QuickItem[] {
+/** A random sample of approved items of one topic, unseen ones first, then ordered easiest first. */
+function sample(bank: QuickItem[], topicId: string, n: number, { rng = Math.random, seen }: Opts): QuickItem[] {
   const pool = bank.filter((i) => i.topicId === topicId && i.status === 'approved')
   return shuffled(pool, rng)
+    .sort((a, b) => Number(seen?.has(a.id) ?? false) - Number(seen?.has(b.id) ?? false))
     .slice(0, n)
     .sort((a, b) => RANK[a.difficulty] - RANK[b.difficulty])
 }
 
 /** Topic check: ≈5 minutes, up to 5 approved items, varied on every retake. */
 export function buildTopicCheck(bank: QuickItem[], topicId: string, opts: Opts = {}): QuickItem[] {
-  return sample(bank, topicId, TOPIC_CHECK_SIZE, opts.rng ?? Math.random)
+  return sample(bank, topicId, TOPIC_CHECK_SIZE, opts)
 }
 
 /** Module check (summative): up to 2 items per topic in module order, at most 15 items. */
 export function buildModuleCheck(bank: QuickItem[], topicIds: string[], opts: Opts = {}): QuickItem[] {
-  const rng = opts.rng ?? Math.random
-  return topicIds.flatMap((id) => sample(bank, id, MODULE_CHECK_PER_TOPIC, rng)).slice(0, MODULE_CHECK_MAX)
+  return topicIds.flatMap((id) => sample(bank, id, MODULE_CHECK_PER_TOPIC, opts)).slice(0, MODULE_CHECK_MAX)
 }
 
 /** Mean score per topic — one learning event per topic is recorded from this. */

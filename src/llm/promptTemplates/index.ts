@@ -37,6 +37,22 @@ const CHECK_ANSWER_TASK = [
   'Do not number the parts. End with the cited chunk ids.',
 ].join('\n')
 
+// v4, history and biology: the word-by-word comparison above suits formulas. On open questions about facts it called
+// right answers "not correct yet" for an unnamed date or another order of words. Here only a contradiction is a mistake.
+// 24 history answers, twice each, 2026-12-31: all 24 right ones accepted, all 24 wrong ones refused.
+const CHECK_FACTS_TASK = [
+  'Give feedback on the student answer, addressing the student directly. The answer is already written: do not ask to recall anything first.',
+  'The question is open: the student chooses which facts to write about. Check each statement of the student against the context, silently, and sort it:',
+  '- CONTRADICTED: the context says something that cannot be true together with it (another year, person, country, side, cause, result, or a different event).',
+  '- FINE: everything else. Fewer details, a rounder date (a century or a year instead of a day), other words, another order of items, a fact the context does not mention, and a missing example are all FINE.',
+  'Then write, in this order:',
+  '1. The verdict in one sentence. No contradicted statement: say plainly that the answer is correct. At least one: say that the answer is not correct yet.',
+  '2. For every contradicted statement: what the student wrote and what the context says instead. If there is none, confirm the main point with one fact from the context.',
+  '3. One suggestion of what to add to make the answer fuller, worded as an addition, never as a correction. If the context does not mention something the student wrote, you may say so here.',
+  'Do not number the parts and do not mention these labels. End with the cited chunk ids.',
+].join('\n')
+const FACT_SUBJECTS: SubjectId[] = ['history', 'biology']
+
 /** Builds the chat messages for RAG-grounded feedback on a written answer. */
 export function buildFeedbackPrompt(input: FeedbackPromptInput): ChatMessage[] {
   const system = [
@@ -49,7 +65,9 @@ export function buildFeedbackPrompt(input: FeedbackPromptInput): ChatMessage[] {
   const task = input.hintOnly
     ? 'Give ONE short hint that nudges the student toward the rule. Do not reveal the full answer.'
     : input.studentAnswer
-      ? CHECK_ANSWER_TASK
+      ? FACT_SUBJECTS.includes(input.subjectId)
+        ? CHECK_FACTS_TASK
+        : CHECK_ANSWER_TASK
       : 'Give feedback: what is correct, what to fix, and the rule that applies. End with the cited chunk ids.'
 
   const user = [

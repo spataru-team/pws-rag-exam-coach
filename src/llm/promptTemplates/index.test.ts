@@ -18,3 +18,15 @@ describe('buildFeedbackPrompt', () => {
     expect(task({ studentAnswer: 'x', hintOnly: true })).toContain('ONE short hint')
   })
 })
+
+describe('checking a written answer', () => {
+  const task = (subjectId: 'math' | 'history' | 'biology') =>
+    buildFeedbackPrompt({ subjectId, supportLanguage: 'ro', question: 'q', studentAnswer: 'a', retrieved: [] })[1]!.content
+  it('compares formulas factor by factor, facts only by contradiction', () => {
+    expect(task('math')).toContain('name every factor')
+    for (const s of ['history', 'biology'] as const) {
+      expect(task(s)).toContain('CONTRADICTED')
+      expect(task(s)).not.toContain('name every factor')
+    }
+  })
+})

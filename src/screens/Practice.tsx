@@ -209,11 +209,11 @@ export function Practice() {
         <section className="card">
           <h2>{t('practice.reflectionTitle')}</h2>
 
-          <label htmlFor="self-result">{t('common.submit')}</label>
+          <label htmlFor="self-result">{t('practice.selfResult')}</label>
           <div className="row" id="self-result">
             {(['correct', 'partial', 'incorrect'] as ExerciseResult[]).map((r) => (
               <button key={r} type="button" aria-pressed={selfResult === r} className={selfResult === r ? 'primary' : ''} onClick={() => setSelfResult(r)}>
-                {r}
+                {t(r === 'incorrect' ? 'check.wrong' : `check.${r}`)}
               </button>
             ))}
           </div>

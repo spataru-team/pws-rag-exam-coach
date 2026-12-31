@@ -28,6 +28,9 @@
  * the mathematics and history textbooks) become `<subject>-<grade>.ro.pack.json`, listed under
  * `localized` in `index.json`. They never get into the default or the all-grades packs.
  *
+ * `corpus/edition-differences.json` (next to corpus/out, optional) adds an editor's note to the fragments
+ * where the two editions of a book disagree. See scripts/edition-notes.ts.
+ *
  * `npm run seed` is production / public-fallback only: it embeds the
  * hand-authored `src/data/chunks/*.chunks.ts` drafts plus any locally-generated
  * `corpus/out/*.chunks.json`. It NEVER pulls in synthetic demo content — that is
@@ -58,6 +61,7 @@ import {
   type SubjectPack,
 } from '@/packs/types'
 import type { Chunk } from '@/types'
+import { applyEditionNotes, loadEditionDifferences } from './edition-notes'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT_DIR = process.env.PACKS_OUT_DIR ?? join(__dirname, '..', 'public', 'packs')
@@ -297,13 +301,14 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
   // Keep other subjects' entries when seeding a subset.
   const previous = await readManifest(outDir)
 
+  const differences = await loadEditionDifferences(join(options.corpusDir ?? CORPUS_OUT_DIR, '..', 'edition-differences.json'))
   const only = new Set(options.only ?? [])
   const subjects = listSubjects().filter((s) => only.size === 0 || only.has(s.id))
   const seeded: SeedResult[] = []
 
   for (const subject of subjects) {
     const authored = chunkDraftsBySubject[subject.id] ?? []
-    const generated = await loadGeneratedChunks(subject.id, options.corpusDir)
+    const generated = applyEditionNotes(await loadGeneratedChunks(subject.id, options.corpusDir), differences)
     let drafts: ChunkDraft[] = [...authored, ...generated]
     let synthetic = false
 
@@ -363,7 +368,7 @@ export async function seedPacks(options: SeedOptions = {}): Promise<SeedResult[]
 
     const localized: LocalizedPackEntry[] = []
     for (const language of LOCALIZED_LANGUAGES) {
-      const extra = await loadGeneratedChunks(subject.id, join(options.corpusDir ?? CORPUS_OUT_DIR, language))
+      const extra = applyEditionNotes(await loadGeneratedChunks(subject.id, join(options.corpusDir ?? CORPUS_OUT_DIR, language)), differences)
       assertUniqueChunkIds(subject.id, [...drafts, ...extra])
       const embedded = (await embedAll(extra, embedder, 4, cache)).map((c) => ({ ...c, embedding: roundEmbedding(c.embedding) }))
       for (const grade of [...new Set(embedded.map((c) => c.gradeLevel))].sort((a, b) => a - b)) {

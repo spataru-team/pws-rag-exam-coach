@@ -1,4 +1,5 @@
-import type { MathAnswer } from '@/types'
+import type { GeoFigure, MathAnswer } from '@/types'
+import * as draw from './grade10-m4-drawings'
 
 /**
  * New numbers for mathematics items, so that a repeated check asks for a solution, not for a memory.
@@ -9,10 +10,11 @@ import type { MathAnswer } from '@/types'
  *          item and its key (variants.test.ts), which ties the rule to the reviewed original;
  *   draw — random parameters; the numbers are chosen so that answers stay as simple as the original;
  *   make — the $…$ parts of the prompt in order (`m`), or the first line of a worked solution
- *          (`start`), and the key (`a`).
- * Items that have no rule (definitions, multiple choice, drawings) are repeated as they are.
+ *          (`start`), the plain numbers between the formulas (`w`), the drawing (`figure`) and the key
+ *          (`a`). What is left out stays as printed.
+ * Items that have no rule (definitions, multiple choice) are repeated as they are.
  */
-export interface Made { m?: string[]; start?: string; a: MathAnswer }
+export interface Made { m?: string[]; w?: number[]; start?: string; figure?: GeoFigure; a: MathAnswer }
 export interface Rng { int: (lo: number, hi: number) => number; nz: (lo: number, hi: number) => number; pick: <T>(xs: readonly T[]) => T }
 export interface VariantRule { base: number[]; draw: (r: Rng) => number[]; make: (...p: number[]) => Made }
 
@@ -73,6 +75,22 @@ const ROOTFREE = [2, 3, 5, 6, 7] as const
 /** ax − b = cx + d with the root x (d follows). */
 const linear = (a: number, c: number, x: number, b: number): Made => ({ m: [`${co(a)}x${sg(-b)}=${co(c)}x${sg((a - c) * x - b)}`], a: roots(x) })
 const drawLinear = until((r) => [r.int(3, 9), r.int(2, 6), r.nz(-6, 9), r.int(1, 12)], (a, c, x, b) => a > c && (a - c) * x !== b)
+
+/** k√r. */
+const surd = (k: number, r: number) => `${co(k)}\\sqrt{${r}}`
+const ang = (name: string, v: number) => `\\angle ${name}=${v}°`
+const eqs = (name: string, v: number) => `${name}=${dec(v)}`
+const whole = (x: number) => Math.abs(x - Math.round(x)) < 1e-9
+/** Side lengths that make a triangle with no needle-like angle. */
+const calm = (...t: number[]) => { const [a, b, c] = t.sort((x, y) => x - y) as [number, number, number]; return a + b > 1.15 * c && a > 0.3 * c }
+const LEGS = [[3, 4], [6, 8], [5, 12], [9, 12], [8, 15], [12, 16], [10, 24], [15, 20], [20, 21], [16, 30], [18, 24], [24, 32]] as const
+/** Half of the base, height and equal side of an isosceles triangle with a whole height. */
+const ISOSCELES = [[5, 12, 13], [8, 15, 17], [10, 24, 26], [16, 30, 34], [7, 24, 25], [20, 48, 52], [24, 45, 51], [15, 36, 39]] as const
+/** AB, AC, ∠A and BC by the cosine rule. */
+const COSINES = [[8, 5, 60, 7], [5, 8, 60, 7], [8, 3, 60, 7], [15, 7, 60, 13], [15, 8, 60, 13], [16, 10, 60, 14], [16, 6, 60, 14], [24, 15, 60, 21], [21, 16, 60, 19], [5, 3, 120, 7], [8, 7, 120, 13], [10, 6, 120, 14], [7, 8, 120, 13]] as const
+/** ∠A, ∠B, BC = step·k and AC = k√root by the sine rule. */
+const SINES = [[45, 60, 2, 6], [60, 45, 3, 6], [30, 45, 1, 2], [45, 30, 2, 2], [120, 30, 3, 3], [30, 120, 1, 3]] as const
+const abc = ['ABC']
 
 export const mathVariants: Record<string, VariantRule> = {
   /* ================= grade 9 ================= */
@@ -308,4 +326,60 @@ export const mathVariants: Record<string, VariantRule> = {
   'm12m1-t2-2': rule([3], (r) => [r.int(2, 9)], (k) => ({ m: [`\\int\\sin(${k}x)\\,dx`, 'C'], a: anti(`-\\frac{\\cos(${k}x)}{${k}}`) })),
   'm12m1-t2-3': rule([5], (r) => [r.int(2, 9)], (k) => ({ m: [`\\int e^{${k}x}\\,dx`, 'C'], a: anti(`\\frac{e^{${k}x}}{${k}}`) })),
   'm12m1-t2-4': rule([1], (r) => [r.int(2, 9)], (a) => ({ m: [`\\int\\frac{2x}{x^2+${a}}\\,dx`, 'C'], a: anti(`\\ln(x^2+${a})`) })),
+
+  /* ---- grade 10, module 4: geometry with drawings ---- */
+  'm10m4-t1-1': rule([125], (r) => [r.int(25, 155)], (a) => ({ m: ['AOC', 'COB', ang('AOC', a), 'COB'], figure: draw.adjacent(a), a: n(180 - a) })),
+  'm10m4-t1-2': rule([38], (r) => [r.int(25, 150)], (a) => ({ m: ['AB', 'CD', 'O', ang('AOC', a), 'BOD'], figure: draw.vertical(a), a: n(a) })),
+  'm10m4-t1-3': rule([64], (r) => [r.int(40, 80)], (a) => ({ m: ['AB', 'CD', 'E', 'F', ang('AEF', a), 'EFD'], figure: draw.secant(a, 'AEF'), a: n(a) })),
+  'm10m4-t1-4': rule([108], (r) => [r.int(100, 140)], (a) => ({ m: ['AB', 'CD', 'E', 'F', ang('BEF', a), 'EFD'], figure: draw.secant(180 - a, 'BEF'), a: n(180 - a) })),
+  'm10m4-t1-5': rule([62, 48], until((r) => [r.int(40, 75), r.int(35, 65)], (a, b) => a + b >= 90 && a + b <= 130), (a, b) => ({ m: ['ABC', ang('A', a), ang('B', b), 'D', 'AC', 'C', 'BCD'], figure: draw.exterior(a, b), a: n(a + b) })),
+  'm10m4-t1-6': rule([30, 80], until((r) => [r.int(20, 40), r.int(60, 110)], (d, c) => (c - d) % 2 === 0 && c - d >= 36), (d, c) => ({ m: ['OB', 'AOC', 'OD', 'AOB', ang('AOD', d), ang('DOC', c), 'BOD'], figure: draw.bisectedAngle(d, c), a: n((c - d) / 2) })),
+  'm10m4-t2-1': rule([35], (r) => [r.int(34, 65)], (a) => ({ m: ['BAC', `${a}°`, 'BOC'], figure: draw.centralAngle(a), a: n(2 * a) })),
+  'm10m4-t2-2': rule([43], (r) => [r.int(25, 55)], (a) => ({ m: ['A', 'B', 'C', 'D', ang('BAC', a), 'BDC'], figure: draw.sameArc(a), a: n(a) })),
+  'm10m4-t2-3': rule([28], (r) => [r.int(20, 70)], (a) => ({ m: ['A', 'B', 'C', 'AC', ang('BAC', a), 'ACB'], figure: draw.onDiameter(a), a: n(90 - a) })),
+  'm10m4-t2-4': rule([130], (r) => [r.int(95, 145)], (a) => ({ m: ['BA', 'BC', 'O', 'A', 'C', ang('AOC', a), 'ABC'], figure: draw.tangentAngle(a), a: n(180 - a) })),
+  'm10m4-t2-5': rule([9], (r) => [r.int(4, 25)], (ab) => ({ m: ['BA', 'BC', 'A', 'C', ang('ABC', 60), eqs('AB', ab), 'AC'], figure: draw.tangentChord(ab), a: n(ab) })),
+  'm10m4-t2-6': rule([4, 6, 3], until((r) => [r.int(3, 12), r.int(3, 12), r.int(3, 12)], (p, q, s) => whole((p * q) / s) && (p * q) / s !== s && Math.max(p, q, s, (p * q) / s) <= 3 * Math.min(p, q, s, (p * q) / s)),
+    (p, q, s) => ({ m: ['AC', 'BD', 'E', eqs('AE', p), eqs('EC', q), eqs('BE', s), 'ED'], figure: draw.chords(p, q, s), a: n((p * q) / s) })),
+  'm10m4-t2-7': rule([12, 20], until((r) => [r.int(4, 25), r.int(4, 25)], (p, q) => p !== q && Math.max(p, q) <= 2.2 * Math.min(p, q)), (p, q) => ({ w: [p, q], figure: draw.touching(p, q), a: n(p + q) })),
+  'm10m4-t3-1': rule([14, 18], until((r) => [r.int(6, 26), r.int(8, 24)], (c, s) => c !== s && calm(c, s, s)), (c, s) => ({ m: [...abc, eqs('AB', c), 'AC'], w: [c + 2 * s], figure: draw.isosceles(c, s), a: n(s) })),
+  'm10m4-t3-2': rule([40], (r) => [2 * r.int(15, 50)], (v) => ({ m: [...abc, 'AB=BC', ang('B', v), 'A'], figure: draw.isoscelesAngle(v), a: n((180 - v) / 2) })),
+  'm10m4-t3-3': rule([9], (r) => [r.int(4, 30)], (v) => ({ m: ['AB', 'CD', 'O', eqs('BD', v), 'AC'], figure: draw.halved(v), a: n(v) })),
+  'm10m4-t3-4': rule([5, 12, 13], (r) => [...r.pick(ISOSCELES)], (half, h, s) => ({ w: [2 * (half + s), s - 2 * half], figure: draw.isoscelesHeight(2 * half, s), a: n(h) })),
+  'm10m4-t3-5': rule([3, 4, 5, 4], (r) => [...r.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17]]), r.int(2, 9)], (p, q, c, k) => ({ m: [`${p}:${q}:${c}`, 'AB'], w: [(p + q + c) * k], figure: draw.longestSide(p * k, q * k), a: n(c * k) })),
+  'm10m4-t4-1': rule([6, 2, 2.25], until((r) => [r.int(3, 12), r.int(2, 8), r.int(5, 24) / 4], (p, q, c) => p !== q && p < 3.5 * q && q < 2 * p && whole((4 * p * c) / q) && calm(p + q, c + (p * c) / q, ((p + q + c + (p * c) / q) * 6) / 17)),
+    (p, q, c) => ({ m: [...abc, 'M', 'AB', 'N', 'BC', 'MN\\parallel AC', eqs('BM', p), eqs('MA', q), eqs('NC', c), 'BN'], figure: draw.thales(p, q, c), a: n(fr(Math.round((4 * p * c) / q), 4)) })),
+  'm10m4-t4-2': rule([20, 25, 15], until((r) => [r.int(8, 36), r.int(10, 40), r.int(5, 30)], (ab, ac, mn) => ab !== ac && mn >= 0.35 * ac && mn <= 0.75 * ac && whole((ab * mn) / ac) && calm(ab, ac, ((ab + ac) * 19) / 45)),
+    (ab, ac, mn) => ({ m: [...abc, 'M\\in AB', 'N\\in BC', 'MN\\parallel AC', eqs('AB', ab), eqs('AC', ac), eqs('MN', mn), 'AM'], figure: draw.nested(ab, ac, mn), a: n(Math.round(ab - (ab * mn) / ac)) })),
+  'm10m4-t4-3': rule([12, 8, 5], until((r) => [r.int(8, 24), r.int(4, 18), r.int(3, 12)], (ad, bc, ab) => bc >= 0.4 * ad && bc <= 0.75 * ad && whole((ab * ad) / (ad - bc)) && (ab * ad) / (ad - bc) <= 1.7 * ad && (ab * ad) / (ad - bc) >= 0.7 * ad),
+    (ad, bc, ab) => ({ m: ['AB', 'DC', 'ABCD', 'BC\\parallel AD', 'E', eqs('AD', ad), eqs('BC', bc), eqs('AB', ab), 'AE'], figure: draw.trapezium(ad, bc, ab), a: n((ab * ad) / (ad - bc)) })),
+  'm10m4-t4-4': rule([6, 12], until((r) => [r.int(6, 36), r.int(6, 40)], (h, c) => whole((h * c) / (h + c)) && h >= 0.4 * c && h <= 1.5 * c),
+    (h, c) => ({ m: [...abc, eqs('AD', h), eqs('BC', c), 'KLNM', 'M', 'N', 'BC', 'K', 'AB', 'L', 'AC'], figure: draw.inscribedSquare(h, c), a: n((h * c) / (h + c)) })),
+  'm10m4-t4-5': rule([2, 4, 5, 5], until((r) => [r.int(2, 6), r.int(3, 8), r.int(4, 9), r.int(2, 9)], (p, q, c) => p < q && q < c && p + q > c && gcd(gcd(p, q), c) === 1), (p, q, c, k) => ({ m: [`${p}:${q}:${c}`], w: [(p + q + c) * k], a: n(p * k) })),
+  'm10m4-t4-6': rule([6, 1.6, 1.2], until((r) => [r.int(3, 8), r.int(8, 24) / 10, r.int(8, 24) / 10], (_, s, h) => s !== h), (k, s, h) => ({ w: [Number((k * s).toFixed(1)), s, h], a: n(dec(k * h)) })),
+  'm10m4-t5-1': rule([14], (r) => [2 * r.int(3, 24)], (v) => ({ m: [...abc, eqs('AC', v), 'AM', 'CN', 'MN'], figure: draw.midline(v), a: n(v / 2) })),
+  'm10m4-t5-2': rule([12], (r) => [3 * r.int(2, 15)], (v) => ({ m: [...abc, 'G', eqs('CM', v), 'CG'], figure: draw.centroid(v), a: n((2 * v) / 3) })),
+  'm10m4-t5-3': rule([10, 7, 9], until((r) => [r.int(5, 20), r.int(5, 20), r.int(5, 20)], (p, q, c) => (p + q + c) % 2 === 0 && calm(p, q, c)), (p, q, c) => ({ w: [p, q, c], figure: draw.medial(p, q, c), a: n((p + q + c) / 2) })),
+  'm10m4-t5-4': rule([6, 4, 6], until((r) => [r.int(2, 12), r.int(2, 12), r.int(4, 20)], (p, q, c) => p !== q && whole((c * p) / q) && calm(p + q, c, (c * p) / q)),
+    (p, q, c) => ({ m: ['BK', ...abc, 'AC', eqs('AK', p), eqs('KC', q), eqs('BC', c), 'AB'], figure: draw.bisector(p, q, c), a: n((c * p) / q) })),
+  'm10m4-t5-5': rule([6, 4, 10], until((r) => [r.int(4, 20), r.int(2, 12), r.int(6, 30)], (mn, nc, ac) => mn >= 0.35 * ac && mn <= 0.75 * ac && whole((mn * nc) / (ac - mn)) && calm(ac, (nc * ac) / (ac - mn), (ac + (nc * ac) / (ac - mn)) * 0.45)),
+    (mn, nc, ac) => ({ m: [...abc, 'M\\in AB', 'N\\in BC', 'MN\\parallel AC', eqs('MN', mn), eqs('NC', nc), eqs('AC', ac), 'BN'], figure: draw.cutOff(mn, nc, ac), a: n((mn * nc) / (ac - mn)) })),
+  'm10m4-t5-6': rule([30], (r) => [3 * r.int(3, 20)], (v) => ({ m: ['G', ...abc, 'MN\\parallel AB', 'AC', 'BC', eqs('AB', v), 'MN'], figure: draw.throughCentroid(v), a: n((2 * v) / 3) })),
+  'm10m4-t5-7': rule([4], (r) => [r.int(2, 15)], (v) => ({ w: [v], figure: draw.medianLeg(v), a: n(surd(v, 3)) })),
+  'm10m4-t6-1': rule([4, 9], until((r) => [r.int(2, 36), r.int(2, 36)], (p, q) => p !== q && whole(Math.sqrt(p * q)) && Math.max(p, q) <= 4.5 * Math.min(p, q)),
+    (p, q) => ({ m: [...abc, '\\angle C=90°', 'CD', eqs('AD', p), eqs('DB', q), 'CD'], figure: draw.altitude(p, q, 'CD'), a: n(Math.sqrt(p * q)) })),
+  'm10m4-t6-2': rule([9, 16], until((r) => [r.int(2, 36), r.int(2, 36)], (p, q) => whole(Math.sqrt(p * (p + q))) && Math.max(p, q) <= 4 * Math.min(p, q)),
+    (p, q) => ({ m: [...abc, '\\angle C=90°', 'CD', eqs('AD', p), eqs('DB', q), 'AC'], figure: draw.altitude(p, q, 'AC'), a: n(Math.sqrt(p * (p + q))) })),
+  'm10m4-t6-3': rule([5, 12], (r) => [...r.pick(LEGS)], (p, q) => ({ w: [p, q], figure: draw.legsAndCircle(p, q, 'in'), a: n((p + q - Math.hypot(p, q)) / 2) })),
+  'm10m4-t6-4': rule([10, 24], until((r) => [...r.pick(LEGS)], (p, q) => Math.hypot(p, q) % 2 === 0), (p, q) => ({ w: [p, q], figure: draw.legsAndCircle(p, q, 'out'), a: n(Math.hypot(p, q) / 2) })),
+  'm10m4-t6-5': rule([8, 5, 60, 7], (r) => [...r.pick(COSINES)], (ab, ac, v, bc) => ({ m: [...abc, eqs('AB', ab), eqs('AC', ac), ang('A', v), 'BC'], figure: draw.cosines(ab, ac, v), a: n(bc) })),
+  'm10m4-t6-6': rule([45, 60, 2, 6, 3], (r) => [...r.pick(SINES), r.int(2, 8)], (p, q, step, root, k) => ({ m: [...abc, ang('A', p), ang('B', q), eqs('BC', step * k), 'AC'], figure: draw.sines(p, q, step * k), a: n(surd(k, root)) })),
+  'm10m4-t6-7': rule([2], (r) => [r.int(1, 12)], (v) => ({ w: [v], figure: draw.equilateral(v), a: n(surd(6 * v, 3)) })),
+
+  /* ---- grade 12, module 1: integration by parts ---- */
+  'm12m1-t3-1': rule([0], (r) => [r.nz(-7, 9)], (c) => ({ m: [`\\int ${c ? `(x${sg(c)})` : 'x '}e^x\\,dx`, 'C'], a: anti(c === 1 ? 'xe^x' : `(x${sg(c - 1)})e^x`) })),
+  'm12m1-t3-2': rule([0], (r) => [r.nz(-9, 9)], (c) => ({ m: [`\\int ${c ? `(x${sg(c)})` : 'x'}\\cos x\\,dx`, 'C'], a: anti(`${c ? `(x${sg(c)})` : 'x'}\\sin x+\\cos x`) })),
+  'm12m1-t3-3': rule([1], (r) => [r.int(2, 12)], (k) => ({ m: [`\\int${k === 1 ? '' : ` ${k}`}\\ln x\\,dx`, 'C'], a: anti(`${co(k)}x\\ln x-${co(k)}x`) })),
+  'm12m1-t3-4': rule([0], (r) => [r.nz(-9, 9)], (c) => ({ m: [`\\int ${c ? `(x${sg(c)})` : 'x'}\\sin x\\,dx`, 'C'], a: anti(`\\sin x-${c ? `(x${sg(c)})` : 'x'}\\cos x`) })),
+  'm12m1-t3-5': rule([1], (r) => [r.int(2, 12)], (k) => ({ m: [`\\int ${co(k)}x\\ln x\\,dx`, 'C'], a: anti(k === 1 ? '\\frac{x^2\\ln x}{2}-\\frac{x^2}{4}' : `\\frac{${k}x^2\\ln x}{2}-\\frac{${k}x^2}{4}`) })),
 }

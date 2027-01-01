@@ -1,8 +1,6 @@
 import type { QuickItem } from '@/types'
 import { mathVariants, type Made, type Rng, type VariantRule } from '@/data/items/math/variants'
 
-const FORMULA = /\$[^$]*\$/g
-
 export function makeRng(random: () => number = Math.random): Rng {
   const int = (lo: number, hi: number) => lo + Math.floor(random() * (hi - lo + 1))
   return {
@@ -19,12 +17,24 @@ export function makeRng(random: () => number = Math.random): Rng {
 
 export const hasVariant = (itemId: string): boolean => itemId in mathVariants
 
-/** Puts the new formulas in place of the old ones; the words of the item (in any language) stay. */
+/** The formulas and the numbers that stand between them in the words of a task. */
+const PARTS = /\$[^$]*\$|\d+(?:[.,]\d+)?/g
+
+/** Puts the new formulas and numbers in place of the old ones; the words (in any language) stay. */
 export function applyMade(item: QuickItem, made: Made): QuickItem {
   if (item.type !== 'math' && item.type !== 'mathSteps') return item
-  let k = 0
-  const prompt = made.m ? item.prompt.replace(FORMULA, () => `$${made.m![k++]}$`) : item.prompt
-  return { ...item, prompt, answer: made.a, ...(made.start !== undefined ? { start: made.start } : {}) } as QuickItem
+  let formula = 0
+  let number = 0
+  const point = item.lang === 'en' ? '.' : ','
+  const prompt = item.prompt.replace(PARTS, (part) => {
+    if (part.startsWith('$')) return made.m ? `$${made.m[formula++]}$` : part
+    return made.w ? String(made.w[number++]).replace('.', point) : part
+  })
+  return {
+    ...item, prompt, answer: made.a,
+    ...(made.start !== undefined ? { start: made.start } : {}),
+    ...(made.figure ? { figure: made.figure } : {}),
+  } as QuickItem
 }
 
 const TRIES = 50

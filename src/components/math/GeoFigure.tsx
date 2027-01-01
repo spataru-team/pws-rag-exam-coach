@@ -5,6 +5,13 @@ const W = 300
 const H = 210
 const PAD = 26
 
+/** Distance from a point to a segment. */
+const toSegment = (p: XY, a: XY, b: XY): number => {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)))
+  return dist(p, [a[0] + dx * t, a[1] + dy * t])
+}
+
 /** Draws a plane-geometry figure to scale as inline SVG (theme colours, works offline). */
 export function GeoFigureView({ figure: f, label }: { figure: GeoFigure; label: string }) {
   const hidden = new Set(f.hidden ?? [])
@@ -72,6 +79,46 @@ export function GeoFigureView({ figure: f, label }: { figure: GeoFigure; label: 
   const angles = [...(f.angles ?? []), ...(askedAngle ? [{ at: askedAngle, label: '?', right: false }] : [])]
   const lengths = [...(f.lengths ?? []), ...(askedLength ? [{ seg: askedLength, label: '?' }] : [])]
 
+  const on = (v: XY, r: number, t: number): XY => [v[0] + r * Math.cos(t), v[1] + r * Math.sin(t)]
+  const corners = angles.map(({ at, label: text, right }) => {
+    const [p, v, q] = [P(at[0]!), P(at[1]!), P(at[2]!)]
+    const a = Math.atan2(p[1] - v[1], p[0] - v[0])
+    let sweep = Math.atan2(q[1] - v[1], q[0] - v[0]) - a
+    if (sweep > Math.PI) sweep -= 2 * Math.PI
+    if (sweep < -Math.PI) sweep += 2 * Math.PI
+    const r = Math.min(20, 0.45 * Math.min(dist(p, v), dist(q, v)))
+    // Narrow angles need the label further out to fit between the sides.
+    const far = r + Math.min(34, Math.max(13, 9 / Math.sin(Math.min(Math.abs(sweep) / 2, Math.PI / 2))))
+    return { at, v, a, sweep, r, text, right, t: on(v, far, a + sweep / 2) }
+  })
+
+  /* A length goes beside the middle of its segment, outside of the figure, unless that place is taken. */
+  const texts: XY[] = [...visible.map(letterAt), ...corners.filter((c) => c.text && !c.right).map((c) => c.t)]
+  const ticks = (f.equal ?? []).flat().map((s): XY => { const [a, b] = [P(s[0]!), P(s[1]!)]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] })
+  const crowded = (at: XY, own: string): number => {
+    const near = (from: XY[], d: number) => from.filter((q) => dist(at, q) < d).length
+    const lines = f.segments.filter((s) => s.slice(0, 2) !== own && toSegment(at, P(s[0]!), P(s[1]!)) < 8).length
+    const arcs = circles.filter(({ center, r }) => Math.abs(dist(at, S(center)) - r * k) < 8).length
+    return 10 * near(texts, 17) + 3 * near(ticks, 12) + 2 * (lines + arcs)
+  }
+  const heart: XY = [0, 1].map((i) => visible.reduce((sum, n) => sum + P(n)[i]!, 0) / visible.length) as XY
+  const placed = lengths.map(({ seg, label: text }) => {
+    const [a, b] = [P(seg[0]!), P(seg[1]!)]
+    const d = dist(a, b)
+    const m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    let [nx, ny] = [-(b[1] - a[1]) / d, (b[0] - a[0]) / d]
+    if (nx * (m[0] - heart[0]) + ny * (m[1] - heart[1]) < -0.01) [nx, ny] = [-nx, -ny]
+    let at = m
+    let least = Infinity
+    for (const shift of [0, 0.17, -0.17, 0.28, -0.28]) for (const side of [13, -13]) {
+      const spot: XY = [m[0] + (b[0] - a[0]) * shift + nx * side, m[1] + (b[1] - a[1]) * shift + ny * side]
+      const score = crowded(spot, seg)
+      if (score < least) { least = score; at = spot }
+    }
+    texts.push(at)
+    return { seg, text, at }
+  })
+
   return (
     <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} data-figure
       style={{ display: 'block', width: '100%', maxWidth: w * 1.15, margin: '0.4rem auto', color: 'var(--color-text)' }}
@@ -96,39 +143,20 @@ export function GeoFigureView({ figure: f, label }: { figure: GeoFigure; label: 
           })
         }),
       )}
-      {angles.map(({ at, label: text, right }) => {
-        const [p, v, q] = [P(at[0]!), P(at[1]!), P(at[2]!)]
-        const a = Math.atan2(p[1] - v[1], p[0] - v[0])
-        let sweep = Math.atan2(q[1] - v[1], q[0] - v[0]) - a
-        if (sweep > Math.PI) sweep -= 2 * Math.PI
-        if (sweep < -Math.PI) sweep += 2 * Math.PI
-        const on = (r: number, t: number): XY => [v[0] + r * Math.cos(t), v[1] + r * Math.sin(t)]
-        const asked = text === '?'
-        const color = asked ? 'var(--color-primary)' : 'currentColor'
+      {corners.map(({ at, v, a, sweep, r, text, right, t }) => {
+        const color = text === '?' ? 'var(--color-primary)' : 'currentColor'
         if (right) {
-          const [x, y] = [on(10, a), on(10, a + sweep)]
+          const [x, y] = [on(v, 10, a), on(v, 10, a + sweep)]
           return <path key={at} strokeWidth={1.2} d={`M${x} L${[x[0] + y[0] - v[0], x[1] + y[1] - v[1]]} L${y}`} />
         }
-        const r = Math.min(20, 0.45 * Math.min(dist(p, v), dist(q, v)))
-        // Narrow angles need the label further out to fit between the sides.
-        const far = r + Math.min(34, Math.max(13, 9 / Math.sin(Math.min(Math.abs(sweep) / 2, Math.PI / 2))))
-        const t = on(far, a + sweep / 2)
         return (
           <g key={at}>
-            <path strokeWidth={1.2} stroke={color} d={`M${on(r, a)} A${r} ${r} 0 0 ${sweep > 0 ? 1 : 0} ${on(r, a + sweep)}`} />
-            {text && <Label x={t[0]} y={t[1]} text={text} asked={asked} />}
+            <path strokeWidth={1.2} stroke={color} d={`M${on(v, r, a)} A${r} ${r} 0 0 ${sweep > 0 ? 1 : 0} ${on(v, r, a + sweep)}`} />
+            {text && <Label x={t[0]} y={t[1]} text={text} asked={text === '?'} />}
           </g>
         )
       })}
-      {lengths.map(({ seg, label: text }) => {
-        const [a, b] = [P(seg[0]!), P(seg[1]!)]
-        const d = dist(a, b)
-        const m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-        let [nx, ny] = [-(b[1] - a[1]) / d, (b[0] - a[0]) / d]
-        // Outside of the figure.
-        if ((m[0] + nx - mid[0]) ** 2 + (m[1] + ny - mid[1]) ** 2 < (m[0] - nx - mid[0]) ** 2 + (m[1] - ny - mid[1]) ** 2) [nx, ny] = [-nx, -ny]
-        return <Label key={seg} x={m[0] + nx * 13} y={m[1] + ny * 13} text={text} asked={text === '?'} />
-      })}
+      {placed.map(({ seg, text, at }) => <Label key={seg} x={at[0]} y={at[1]} text={text} asked={text === '?'} />)}
       {visible.map((n) => {
         const [x, y] = P(n)
         const [lx, ly] = letterAt(n)
